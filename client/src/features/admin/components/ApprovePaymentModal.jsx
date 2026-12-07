@@ -31,10 +31,10 @@ export default function ApprovePaymentModal({ isOpen, onClose, applicant, onSucc
         adminNotes: adminNotes.trim() || undefined,
       });
 
-      setActivatedData(res.data);
+      setActivatedData(res);
       addToast({
         type: 'success',
-        message: `تم تفعيل حساب الطالب بنجاح! كود الطالب: ${res.data.student.studentCode}`,
+        message: `تم تفعيل حساب الطالب بنجاح! كود الطالب: ${res.student.studentCode}`,
       });
       if (onSuccess) onSuccess();
     } catch (err) {

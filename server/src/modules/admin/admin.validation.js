@@ -14,7 +14,12 @@ const updateApplicantStatusSchema = z.object({
 
 const approvePaymentSchema = z.object({
   accessType: z.enum(Object.values(ACCESS_TYPES)).default(ACCESS_TYPES.COHORT),
-  initialPassword: z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل').optional(),
+  initialPassword: z
+    .union([
+      z.literal(''),
+      z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'),
+    ])
+    .optional(),
   adminNotes: z.string().optional(),
 });
 

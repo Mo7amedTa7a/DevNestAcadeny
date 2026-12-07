@@ -96,6 +96,7 @@ const ERROR_CODES = Object.freeze({
 
 module.exports = {
   ROLES,
+  TRACK_CODE_PREFIX,
   ACCESS_TYPES,
   PAYMENT_STATUS,
   REGISTRATION_STATUS,
