@@ -64,7 +64,7 @@ const getCohortLeaderboard = async (studentId, courseId) => {
     status: ENROLLMENT_STATUS.ACTIVE,
     'features.showInLeaderboard': true,
   })
-    .populate('studentId', 'fullName studentCode email isActive')
+    .populate('studentId', 'fullName studentCode isActive')
     .lean();
 
   const eligibleStudentIds = eligibleEnrollments

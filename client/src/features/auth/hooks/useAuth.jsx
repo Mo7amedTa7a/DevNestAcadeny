@@ -23,7 +23,7 @@ export function AuthProvider({ children }) {
         setUser(response.data.user);
         setIsAuthenticated(true);
       } catch {
-        // No valid refresh token — user is not logged in
+        // No valid refresh token -user is not logged in
         clearAccessToken();
         setUser(null);
         setIsAuthenticated(false);
@@ -47,7 +47,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
-   * Logout — clear session on server and client.
+   * Logout -clear session on server and client.
    */
   const logout = useCallback(async () => {
     try {

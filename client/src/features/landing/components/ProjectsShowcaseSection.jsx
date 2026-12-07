@@ -1,74 +1,156 @@
-import { ShoppingBag, Bot, BarChart3, CheckSquare } from 'lucide-react';
-import { Card, Badge } from '@/components/ui';
+import { ShoppingBag, Bot, BarChart3, CheckSquare, ArrowUpLeft, Layers } from 'lucide-react';
+import { Badge } from '@/components/ui';
+import { useScrollReveal } from '@/lib/useMotion';
+import { splitBidiTitle } from '@/lib/helpers';
 import styles from './ProjectsShowcaseSection.module.css';
 
 /**
- * Multi-Track Student Projects Showcase Section.
- * Uses clean Lucide React icons.
+ * Sticky-Stacking Student Projects Showcase - Concise Visual-First Cards
  */
 export default function ProjectsShowcaseSection() {
+  const [sectionRef, isVisible] = useScrollReveal({ threshold: 0.06 });
+
   const projects = [
     {
-      title: 'منصة تجارة إلكترونية متكاملة (DevNest Store)',
-      tech: ['React 19', 'Node.js', 'Express', 'MongoDB', 'Stripe'],
-      description: 'تطبيق ويب متكامل يضم تصفية المنتجات، سلة تسوق فورية، وإتمام عمليات الدفع والتوثيق الأمني.',
-      tag: 'تطوير الويب الشامل',
-      icon: <ShoppingBag size={24} />,
+      indexLabel: '01 / 04',
+      title: 'منصة تجارة إلكترونية (DevNest Store)',
+      tag: 'تطوير الويب',
+      description: 'متجر إلكتروني متكامل بسلة مشتريات فورية وبوابة دفع ولوحة تحكم.',
+      tech: ['React 19', 'Node.js', 'MongoDB'],
+      icon: <ShoppingBag size={22} />,
+      mockupTitle: 'Storefront + Checkout',
+      mockupLines: ['Cart & Filters', 'Role Auth', 'Orders Panel'],
+      accent: 'blue',
     },
     {
-      title: 'وكيل ذكاء اصطناعي تفاعلي (RAG AI Agent)',
-      tech: ['Python', 'LangChain', 'OpenAI', 'ChromaDB', 'FastAPI'],
-      description: 'مساعد ذكي يسترجع المعلومات من المستندات المعقدة ويجيب بدقة استناداً إلى قواعد المعرفة المحلية.',
+      indexLabel: '02 / 04',
+      title: 'وكيل ذكاء اصطناعي (RAG AI Agent)',
       tag: 'الذكاء الاصطناعي',
-      icon: <Bot size={24} />,
+      description: 'مساعد ذكي يجيب من المستندات وقواعد المعرفة عبر نماذج الـ LLMs.',
+      tech: ['Python', 'LangChain', 'FastAPI'],
+      icon: <Bot size={22} />,
+      mockupTitle: 'Vector RAG Pipeline',
+      mockupLines: ['PDF Chunking', 'Vector Search', 'Streaming UI'],
+      accent: 'violet',
     },
     {
-      title: 'لوحة تحليلات وذكاء أعمال تفاعلية (BI Suite)',
-      tech: ['Advanced SQL', 'Python Pandas', 'Power BI', 'ETL Pipeline'],
-      description: 'تحليل متقدم لمبيعات وبيانات العملاء واستخراج مؤشرات الأداء الحيوية في لوحات تفاعلية فورية.',
+      indexLabel: '03 / 04',
+      title: 'لوحة ذكاء أعمال تفاعلية (BI Suite)',
       tag: 'تحليل البيانات',
-      icon: <BarChart3 size={24} />,
+      description: 'تحليل بيانات المبيعات واستخراج مؤشرات الأداء في لوحات فورية.',
+      tech: ['SQL', 'Python Pandas', 'Power BI'],
+      icon: <BarChart3 size={22} />,
+      mockupTitle: 'Analytics Engine',
+      mockupLines: ['Retention KPIs', 'Revenue Charts', 'SQL ETL'],
+      accent: 'cyan',
     },
     {
-      title: 'إطار فحص آلي متكامل للأنظمة (QA Automation)',
-      tech: ['Cypress', 'Playwright', 'Postman API', 'CI/CD Pipelines'],
-      description: 'جناح اختبار آلي يغطي سيناريوهات المستخدم الحقيقية، واختبار استجابة الـ APIs لضمان كفاءة الإطلاق.',
+      indexLabel: '04 / 04',
+      title: 'إطار اختبار آلي متكامل (QA Automation)',
       tag: 'اختبار البرمجيات',
-      icon: <CheckSquare size={24} />,
+      description: 'جناح اختبار E2E وفحص تلقائي لاستقرار الـ APIs مع الـ CI/CD.',
+      tech: ['Cypress', 'Playwright', 'Postman'],
+      icon: <CheckSquare size={22} />,
+      mockupTitle: 'E2E Test Runner',
+      mockupLines: ['Regression Suite', 'API Validation', 'CI Gate'],
+      accent: 'emerald',
     },
   ];
 
   return (
-    <section id="projects" className={styles.section}>
+    <section id="projects" ref={sectionRef} className={styles.section}>
       <div className={styles.container}>
-        <div className={styles.header}>
-          <span className={styles.tagline}>محفظة الأعمال</span>
-          <h2 className={styles.title}>مشاريع حقيقية تفخر بإضافتها لسيرتك الذاتية</h2>
-          <p className={styles.subtitle}>
-            لا نعتمد على مشاريع نمطية مكررة؛ بل تبني تطبيقات عملية كاملة تمنحك الثقة في المقابلات الوظيفية.
-          </p>
+        {/* Minimal Header */}
+        <div
+          className={`${styles.header} revealTarget`}
+          data-visible={isVisible}
+          style={{ '--stagger': 0 }}
+        >
+          <span className={styles.tagline}>مشاريع التخرج</span>
+          <h2 className={styles.title}>مشاريع حقيقية ترفع سيرتك الذاتية</h2>
         </div>
 
-        <div className={styles.grid}>
-          {projects.map((proj, idx) => (
-            <Card key={idx} variant="elevated" padding="lg" className={styles.card}>
-              <div className={styles.cardTop}>
-                <span className={styles.icon}>{proj.icon}</span>
-                <Badge variant="info">{proj.tag}</Badge>
-              </div>
+        {/* Sticky Stacking Cards */}
+        <div className={styles.stackContainer}>
+          {projects.map((proj, idx) => {
+            const { main, paren } = splitBidiTitle(proj.title);
+            return (
+              <article
+                key={proj.indexLabel}
+                className={`${styles.stackCard} noise-surface`}
+                style={{ '--stack-index': idx }}
+              >
+                <span className={styles.cardWatermark} aria-hidden="true">
+                  DEVNEST
+                </span>
 
-              <h3 className={styles.projTitle}>{proj.title}</h3>
-              <p className={styles.projDesc}>{proj.description}</p>
+                <div className={styles.contentCol}>
+                  <div className={styles.topMetaRow}>
+                    <span className={styles.indexCounter} dir="ltr">
+                      {proj.indexLabel}
+                    </span>
+                    <Badge variant="info">{proj.tag}</Badge>
+                  </div>
 
-              <div className={styles.techStack}>
-                {proj.tech.map((t, i) => (
-                  <span key={i} className={styles.techBadge}>
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </Card>
-          ))}
+                  <h3 className={styles.projTitle}>
+                    <span>{main}</span>
+                    {paren && (
+                      <>
+                        {' '}
+                        <bdi dir="ltr">{paren}</bdi>
+                      </>
+                    )}
+                  </h3>
+                  <p className={styles.projDesc}>{proj.description}</p>
+
+                  <div className={styles.techStack} dir="rtl">
+                    {proj.tech.map((t) => (
+                      <span key={t} className={styles.techBadge} dir="ltr">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+
+                  <a href="#roadmap" className={styles.inlineLink}>
+                    <span>خطة البناء في المنهج</span>
+                    <ArrowUpLeft size={15} />
+                  </a>
+                </div>
+
+                {/* Visual Collage */}
+                <div className={styles.visualCol}>
+                  <div className={`${styles.collageBack} ${styles[`collageBack--${proj.accent}`]}`}>
+                    <div className={styles.collageHeader} dir="ltr">
+                      <Layers size={14} />
+                      <span>Architecture</span>
+                    </div>
+                    <div className={styles.collageLines}>
+                      <span className={styles.skelWide} />
+                      <span className={styles.skelMid} />
+                    </div>
+                  </div>
+
+                  <div className={styles.collageFront}>
+                    <div className={styles.frontIconRow}>
+                      <span
+                        className={`${styles.frontIconBox} ${styles[`frontIconBox--${proj.accent}`]}`}
+                      >
+                        {proj.icon}
+                      </span>
+                      <strong className={styles.frontTitle} dir="ltr">
+                        {proj.mockupTitle}
+                      </strong>
+                    </div>
+                    <ul className={styles.checklistPreview} dir="ltr">
+                      {proj.mockupLines.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

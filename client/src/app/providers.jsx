@@ -1,5 +1,6 @@
 import { HelmetProvider } from 'react-helmet-async';
 import { BrowserRouter } from 'react-router-dom';
+import { ThemeProvider } from '@/app/ThemeContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { AuthProvider } from '@/features/auth/hooks/useAuth';
 
@@ -10,13 +11,15 @@ import { AuthProvider } from '@/features/auth/hooks/useAuth';
 export default function Providers({ children }) {
   return (
     <HelmetProvider>
-      <BrowserRouter>
-        <ToastProvider>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
-        </ToastProvider>
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <ToastProvider>
+            <AuthProvider>
+              {children}
+            </AuthProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </ThemeProvider>
     </HelmetProvider>
   );
 }

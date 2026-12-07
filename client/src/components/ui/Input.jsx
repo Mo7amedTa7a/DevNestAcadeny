@@ -2,7 +2,7 @@ import { useId } from 'react';
 import styles from './Input.module.css';
 
 /**
- * DevNest Academy — Input primitive.
+ * DevNest Academy -Input primitive.
  * RTL by default; pass dir="ltr" for email/URL/code fields.
  *
  * @param {string} label

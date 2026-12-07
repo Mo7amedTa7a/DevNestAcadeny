@@ -4,7 +4,15 @@ import { createAdminTask, updateAdminTask } from '../api/tasksAdmin.api';
 import { useToast } from '@/components/ui/Toast';
 import styles from './TaskModal.module.css';
 
-export default function TaskModal({ isOpen, onClose, task, courseId, onSuccess }) {
+export default function TaskModal({
+  isOpen,
+  onClose,
+  task,
+  courseId,
+  onSuccess,
+  createFn = createAdminTask,
+  updateFn = updateAdminTask,
+}) {
   const { addToast } = useToast();
 
   const [moduleNumber, setModuleNumber] = useState(1);
@@ -103,10 +111,10 @@ export default function TaskModal({ isOpen, onClose, task, courseId, onSuccess }
     setIsSubmitting(true);
     try {
       if (task) {
-        await updateAdminTask(task._id, payload);
+        await updateFn(task._id, payload);
         addToast({ type: 'success', message: 'تم تحديث المهمة بنجاح' });
       } else {
-        await createAdminTask(payload);
+        await createFn(payload);
         addToast({ type: 'success', message: 'تم إنشاء المهمة بنجاح' });
       }
       onSuccess?.();

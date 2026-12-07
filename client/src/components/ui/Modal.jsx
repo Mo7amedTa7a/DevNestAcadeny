@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import styles from './Modal.module.css';
 
 /**
- * DevNest Academy — Modal primitive.
+ * DevNest Academy -Modal primitive.
  * Focus-trapped, Escape to close, backdrop click to close.
  *
  * @param {boolean} isOpen

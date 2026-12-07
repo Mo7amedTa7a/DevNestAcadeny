@@ -1,7 +1,7 @@
 import styles from './Badge.module.css';
 
 /**
- * DevNest Academy — Badge primitive.
+ * DevNest Academy -Badge primitive.
  * Semantic status indicators for grades, enrollment status, etc.
  *
  * @param {'success'|'warning'|'danger'|'info'|'neutral'} variant

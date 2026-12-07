@@ -5,14 +5,14 @@ const coursesController = require('./courses.controller');
 
 const router = Router();
 
-// GET /api/courses — Public list
+// GET /api/courses -Public list
 router.get('/', coursesController.getAllCourses);
 
-// GET /api/courses/announcement/active — Public hero announcement banner
+// GET /api/courses/announcement/active -Public hero announcement banner
 const adminController = require('../admin/admin.controller');
 router.get('/announcement/active', adminController.getPublicAnnouncement);
 
-// GET /api/courses/:slug — Public course detail
+// GET /api/courses/:slug -Public course detail
 router.get(
   '/:slug',
   validate({ params: getCourseBySlugSchema }),

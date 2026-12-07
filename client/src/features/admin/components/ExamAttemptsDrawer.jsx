@@ -5,7 +5,12 @@ import { getAssessmentAttempts } from '../api/assessmentsAdmin.api';
 import { useToast } from '@/components/ui/Toast';
 import styles from './ExamAttemptsDrawer.module.css';
 
-export default function ExamAttemptsDrawer({ isOpen, onClose, assessmentId }) {
+export default function ExamAttemptsDrawer({
+  isOpen,
+  onClose,
+  assessmentId,
+  fetchFn = getAssessmentAttempts,
+}) {
   const { addToast } = useToast();
 
   const [loading, setLoading] = useState(false);
@@ -18,7 +23,7 @@ export default function ExamAttemptsDrawer({ isOpen, onClose, assessmentId }) {
     if (!assessmentId) return;
     setLoading(true);
     try {
-      const data = await getAssessmentAttempts(assessmentId);
+      const data = await fetchFn(assessmentId);
       setAssessmentData(data.assessment);
       setAttempts(data.attempts || []);
     } catch (err) {

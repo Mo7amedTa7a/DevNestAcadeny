@@ -4,7 +4,7 @@ import { useToast } from '@/components/ui/Toast';
 import styles from './LoginForm.module.css';
 
 /**
- * DevNest Academy — Login Form component.
+ * DevNest Academy -Login Form component.
  * Accepts email/student-code + password.
  */
 export default function LoginForm({ onSubmit, isLoading = false }) {
@@ -17,7 +17,7 @@ export default function LoginForm({ onSubmit, isLoading = false }) {
     const newErrors = {};
 
     if (!identifier.trim()) {
-      newErrors.identifier = 'البريد الإلكتروني أو رمز الطالب مطلوب';
+      newErrors.identifier = 'البريد الإلكتروني أو كود الدخول مطلوب';
     }
 
     if (!password) {
@@ -57,9 +57,9 @@ export default function LoginForm({ onSubmit, isLoading = false }) {
 
       <form onSubmit={handleSubmit} className={styles.form} noValidate>
         <Input
-          label="البريد الإلكتروني أو رمز الطالب"
+          label="البريد الإلكتروني أو كود المستخدم"
           type="text"
-          placeholder="example@email.com أو DN-FE-26-001"
+          placeholder="email@domain.com / DN-FE-26-001"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
           error={errors.identifier}

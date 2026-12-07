@@ -1,5 +1,5 @@
 /* ============================================================
-   ApplicantDetailsModal — DevNest Academy
+   ApplicantDetailsModal -DevNest Academy
    Comprehensive student application details & payment viewer
    ============================================================ */
 
@@ -434,11 +434,13 @@
   .modalFooter {
     flex-direction: column-reverse;
   }
+
   .footerLeft,
   .footerRight {
     width: 100%;
     justify-content: stretch;
   }
+
   .footerLeft button,
   .footerRight button,
   .footerRight a {

@@ -8,7 +8,15 @@ import styles from './LessonModal.module.css';
  * Add / Edit Lesson Modal.
  * Includes YouTube ID extraction helper from URL or raw ID.
  */
-export default function LessonModal({ isOpen, onClose, lesson, courseId, onSuccess }) {
+export default function LessonModal({
+  isOpen,
+  onClose,
+  lesson,
+  courseId,
+  onSuccess,
+  createFn = createLesson,
+  updateFn = updateLesson,
+}) {
   const { addToast } = useToast();
 
   const [moduleTitle, setModuleTitle] = useState('');
@@ -96,10 +104,10 @@ export default function LessonModal({ isOpen, onClose, lesson, courseId, onSucce
 
     try {
       if (lesson) {
-        await updateLesson(lesson._id, payload);
+        await updateFn(lesson._id, payload);
         addToast({ type: 'success', message: 'تم تحديث المحاضرة بنجاح' });
       } else {
-        await createLesson(payload);
+        await createFn(payload);
         addToast({ type: 'success', message: 'تمت إضافة المحاضرة بنجاح' });
       }
       if (onSuccess) onSuccess();
@@ -185,7 +193,7 @@ export default function LessonModal({ isOpen, onClose, lesson, courseId, onSucce
           </label>
 
           <Input
-            label="تاريخ النشر المجدول (Release Date — اختياري)"
+            label="تاريخ النشر المجدول (Release Date -اختياري)"
             type="date"
             dir="ltr"
             value={releaseDate}

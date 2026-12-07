@@ -15,7 +15,7 @@ export const loginUser = async (identifier, password) => {
 };
 
 /**
- * Silent refresh — exchange HttpOnly refresh cookie for a new access token.
+ * Silent refresh -exchange HttpOnly refresh cookie for a new access token.
  */
 export const refreshToken = async () => {
   const { data } = await api.post('/auth/refresh');
@@ -23,7 +23,7 @@ export const refreshToken = async () => {
 };
 
 /**
- * Logout — clear server session and refresh cookie.
+ * Logout -clear server session and refresh cookie.
  */
 export const logoutUser = async () => {
   const { data } = await api.post('/auth/logout');

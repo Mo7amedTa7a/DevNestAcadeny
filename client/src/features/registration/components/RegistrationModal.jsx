@@ -182,7 +182,7 @@ export default function RegistrationModal({ isOpen, onClose, course, courses = [
                   <option key={c._id} value={c._id}>
                     {c.isRegistrationOpen
                       ? `${c.title} [متاح للتسجيل]`
-                      : `${c.title} [يبدأ قريباً — حجز مسبق]`}
+                      : `${c.title} [يبدأ قريباً -حجز مسبق]`}
                   </option>
                 ))}
               </select>

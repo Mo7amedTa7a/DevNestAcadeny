@@ -1,5 +1,5 @@
 /* ============================================================
-   AdminApplicantsPage — Styles
+   AdminApplicantsPage -Styles
    ============================================================ */
 
 .page {
@@ -446,6 +446,7 @@
   .filterGrid {
     grid-template-columns: 1fr;
   }
+
   .filterSelects {
     justify-content: flex-start;
     flex-wrap: wrap;
@@ -457,6 +458,7 @@
     flex-direction: column;
     align-items: stretch;
   }
+
   .filterGroup {
     justify-content: space-between;
   }

@@ -448,11 +448,24 @@ const submitAssessmentAttempt = async (studentId, attemptId, { answers }) => {
     throw new AppError('الاختبار غير موجود', 404, ERROR_CODES.NOT_FOUND);
   }
 
-  // Update answers
-  attempt.answers = answers.map((a) => ({
-    questionId: a.questionId,
-    selectedOptionIndex: a.selectedOptionIndex,
-  }));
+  // Enforce server-side timer authority: reject late answer tampering past expiresAt + 5s network grace
+  if (Date.now() > new Date(attempt.expiresAt).getTime() + 5000) {
+    await evaluateAttempt(attempt, assessment);
+    throw new AppError(
+      'انتهى الوقت الرسمي للاختبار؛ تم اعتماد آخر إجابات محفوظة تلقائياً',
+      403,
+      ERROR_CODES.VALIDATION_ERROR
+    );
+  }
+
+  // Update answers (filter only valid question IDs belonging to this assessment)
+  const validQuestionIds = new Set(assessment.questions.map((q) => q._id.toString()));
+  attempt.answers = answers
+    .filter((a) => validQuestionIds.has(a.questionId.toString()))
+    .map((a) => ({
+      questionId: a.questionId,
+      selectedOptionIndex: a.selectedOptionIndex,
+    }));
 
   const evaluated = await evaluateAttempt(attempt, assessment);
 

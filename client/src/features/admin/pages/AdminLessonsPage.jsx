@@ -10,9 +10,15 @@ import styles from './AdminLessonsPage.module.css';
 /**
  * Course Lessons & Drip Content Manager.
  */
-export default function AdminLessonsPage() {
-  const { course } = useOutletContext();
+export default function AdminLessonsPage({ apiAdapter } = {}) {
+  const { course } = useOutletContext() || {};
   const { addToast } = useToast();
+
+  const fetchLessonsFn = apiAdapter?.getLessons || getCourseLessons;
+  const togglePublishFn = apiAdapter?.togglePublish || togglePublishLesson;
+  const deleteLessonFn = apiAdapter?.removeLesson || deleteLesson;
+  const createLessonFn = apiAdapter?.createLesson;
+  const updateLessonFn = apiAdapter?.updateLesson;
 
   const [lessons, setLessons] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -20,17 +26,20 @@ export default function AdminLessonsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchLessons = useCallback(async () => {
-    if (!course?._id) return;
+    if (!course?._id) {
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     try {
-      const data = await getCourseLessons(course._id);
-      setLessons(data);
-    } catch (err) {
+      const data = await fetchLessonsFn(course._id);
+      setLessons(data || []);
+    } catch {
       addToast({ type: 'error', message: 'فشل تحميل قائمة المحاضرات' });
     } finally {
       setIsLoading(false);
     }
-  }, [course?._id, addToast]);
+  }, [course?._id, fetchLessonsFn, addToast]);
 
   useEffect(() => {
     fetchLessons();
@@ -38,7 +47,7 @@ export default function AdminLessonsPage() {
 
   const handleTogglePublish = async (lessonId) => {
     try {
-      const updated = await togglePublishLesson(lessonId);
+      const updated = await togglePublishFn(lessonId);
       addToast({
         type: 'success',
         message: updated.isPublished ? 'تم نشر المحاضرة للطلاب بنجاح' : 'تم إخفاء المحاضرة (مسودة)',
@@ -46,7 +55,7 @@ export default function AdminLessonsPage() {
       setLessons((prev) =>
         prev.map((l) => (l._id === lessonId ? { ...l, isPublished: updated.isPublished } : l))
       );
-    } catch (err) {
+    } catch {
       addToast({ type: 'error', message: 'فشل تغيير حالة النشر' });
     }
   };
@@ -54,7 +63,7 @@ export default function AdminLessonsPage() {
   const handleDelete = async (lessonId) => {
     if (!window.confirm('هل أنت متأكد من حذف هذه المحاضرة نهائياً؟')) return;
     try {
-      await deleteLesson(lessonId);
+      await deleteLessonFn(lessonId);
       addToast({ type: 'info', message: 'تم حذف المحاضرة' });
       setLessons((prev) => prev.filter((l) => l._id !== lessonId));
     } catch (err) {
@@ -186,6 +195,8 @@ export default function AdminLessonsPage() {
         lesson={selectedLesson}
         courseId={course?._id}
         onSuccess={fetchLessons}
+        createFn={createLessonFn}
+        updateFn={updateLessonFn}
       />
     </div>
   );

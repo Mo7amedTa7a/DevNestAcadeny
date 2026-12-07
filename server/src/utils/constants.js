@@ -1,7 +1,18 @@
 /** User roles */
 const ROLES = Object.freeze({
   ADMIN: 'admin',
+  INSTRUCTOR: 'instructor',
   STUDENT: 'student',
+});
+
+/** Track short prefixes for generated student codes */
+const TRACK_CODE_PREFIX = Object.freeze({
+  'frontend-development': 'FE',
+  'backend-development': 'BE',
+  'fullstack-development': 'FS',
+  'ai-machine-learning': 'AI',
+  'data-analysis': 'DA',
+  'software-testing-qa': 'QA',
 });
 
 /** Enrollment access types */

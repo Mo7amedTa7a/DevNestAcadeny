@@ -12,9 +12,11 @@ const questionValidationSchema = z.object({
   explanation: z.string().trim().optional().default(''),
 });
 
+const objectIdSchema = z.string().trim().regex(/^[0-9a-fA-F]{24}$/, 'المعرف غير صالح');
+
 const createAssessmentSchema = z.object({
-  courseId: z.string().trim().min(1, 'معرف الكورس مطلوب'),
-  lessonId: z.string().trim().nullable().optional(),
+  courseId: objectIdSchema,
+  lessonId: objectIdSchema.nullable().optional(),
   type: z.enum([ASSESSMENT_TYPE.QUIZ, ASSESSMENT_TYPE.EXAM]).default(ASSESSMENT_TYPE.EXAM),
   title: z.string().trim().min(3, 'عنوان الاختبار لا يقل عن 3 أحرف').max(200),
   description: z.string().trim().min(5, 'تفاصيل وتعليمات الاختبار مطلوبة'),
@@ -29,12 +31,14 @@ const createAssessmentSchema = z.object({
 const updateAssessmentSchema = createAssessmentSchema.partial().omit({ courseId: true });
 
 const submitAnswersSchema = z.object({
-  answers: z.array(
-    z.object({
-      questionId: z.string().trim().min(1),
-      selectedOptionIndex: z.number().int().nullable().optional(),
-    })
-  ),
+  answers: z
+    .array(
+      z.object({
+        questionId: objectIdSchema,
+        selectedOptionIndex: z.number().int().min(0).max(20).nullable().optional(),
+      })
+    )
+    .max(200),
 });
 
 const logViolationSchema = z.object({
@@ -42,9 +46,14 @@ const logViolationSchema = z.object({
   notes: z.string().trim().max(200).optional().default(''),
 });
 
+const assessmentIdParamSchema = z.object({ id: objectIdSchema });
+const attemptIdParamSchema = z.object({ attemptId: objectIdSchema });
+
 module.exports = {
   createAssessmentSchema,
   updateAssessmentSchema,
   submitAnswersSchema,
   logViolationSchema,
+  assessmentIdParamSchema,
+  attemptIdParamSchema,
 };

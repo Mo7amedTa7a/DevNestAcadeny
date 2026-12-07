@@ -4,6 +4,8 @@ const { validate } = require('../../middlewares/validate.middleware');
 const {
   submitAnswersSchema,
   logViolationSchema,
+  assessmentIdParamSchema,
+  attemptIdParamSchema,
 } = require('./assessments.validation');
 const assessmentsController = require('./assessments.controller');
 
@@ -13,17 +15,25 @@ const router = Router();
 router.use(protect);
 
 router.get('/', assessmentsController.getStudentAssessments);
-router.post('/:id/start', assessmentsController.startAssessmentAttempt);
+router.post(
+  '/:id/start',
+  validate({ params: assessmentIdParamSchema }),
+  assessmentsController.startAssessmentAttempt
+);
 router.post(
   '/:attemptId/violation',
-  validate({ body: logViolationSchema }),
+  validate({ params: attemptIdParamSchema, body: logViolationSchema }),
   assessmentsController.logViolation
 );
 router.post(
   '/:attemptId/submit',
-  validate({ body: submitAnswersSchema }),
+  validate({ params: attemptIdParamSchema, body: submitAnswersSchema }),
   assessmentsController.submitAssessmentAttempt
 );
-router.get('/:attemptId/review', assessmentsController.getAttemptReview);
+router.get(
+  '/:attemptId/review',
+  validate({ params: attemptIdParamSchema }),
+  assessmentsController.getAttemptReview
+);
 
 module.exports = router;

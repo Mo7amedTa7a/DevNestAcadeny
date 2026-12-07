@@ -1,0 +1,396 @@
+/* ============================================================
+   AdminInstructorsPage - Styles
+   ============================================================ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pageTitle {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  color: var(--color-text);
+  margin-bottom: 2px;
+}
+
+.pageSubtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* Summary Strip + Search */
+.summaryRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(130px, 180px)) minmax(220px, 1fr);
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.summaryCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summaryLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.summaryVal {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  color: var(--color-primary);
+  font-family: var(--font-english);
+}
+
+[data-theme='dark'] .summaryVal {
+  color: var(--color-accent);
+}
+
+.searchBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 0 14px;
+}
+
+.searchIcon {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.searchInput {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  padding: 10px;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+/* Cards Grid */
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: var(--space-4);
+}
+
+.insCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl) !important;
+  transition: transform 200ms ease, border-color 200ms ease;
+}
+
+.insCard:hover {
+  border-color: var(--color-brand);
+  transform: translateY(-2px);
+}
+
+.insCard--suspended {
+  opacity: 0.65;
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.insIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0047ab 0%, #00c2ff 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: var(--text-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nameBlock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.insName {
+  font-size: var(--text-base);
+  font-weight: 800;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.insSpecialty {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.codeStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-bento);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.codeWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.codeValue {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+[data-theme='dark'] .codeValue {
+  color: var(--color-accent);
+}
+
+.iconBtn {
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+}
+
+.iconBtn:hover {
+  color: var(--color-primary);
+}
+
+.emailText {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.tracksBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tracksLabel {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.trackBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.metricsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.metricChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-bento);
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Modal Form */
+.modalForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.formGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+
+.tracksPickerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tracksPickerLabel {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.tracksCheckGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.trackChipBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-bento);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: right;
+  transition: all 160ms ease;
+}
+
+.trackChipBtn:hover {
+  border-color: var(--color-brand);
+}
+
+.trackChipBtn--active {
+  border-color: var(--color-primary);
+  background: var(--color-surface-ice);
+  color: var(--color-primary);
+}
+
+[data-theme='dark'] .trackChipBtn--active {
+  border-color: var(--color-accent);
+  background: rgba(0, 194, 255, 0.14);
+  color: var(--color-accent);
+}
+
+.errorText {
+  font-size: 12px;
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.modalFooterActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+/* Credentials Modal */
+.credsBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.credsHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.credsCard {
+  background: var(--color-surface-bento);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.credsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+}
+
+.credsRow span {
+  color: var(--color-text-muted);
+}
+
+.credsPass {
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+}
+
+[data-theme='dark'] .credsPass {
+  color: var(--color-accent);
+}
+
+.emptyCard {
+  text-align: center;
+  padding: var(--space-10) var(--space-6) !important;
+}
+
+@media (max-width: 768px) {
+  .summaryRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .summaryCard {
+    padding: 10px 10px;
+  }
+
+  .searchBox {
+    grid-column: 1 / -1;
+  }
+
+  .formGrid2,
+  .tracksCheckGrid {
+    grid-template-columns: 1fr;
+  }
+}

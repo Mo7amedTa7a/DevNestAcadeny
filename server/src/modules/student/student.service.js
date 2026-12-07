@@ -235,6 +235,21 @@ const updateLessonProgress = async (studentId, lessonId, { watchTimeSeconds, las
 
   const courseId = lesson.courseId;
 
+  // Enforce active enrollment and published/drip release checks (anti-IDOR)
+  const enrollment = await Enrollment.findOne({
+    studentId,
+    courseId,
+    status: ENROLLMENT_STATUS.ACTIVE,
+  }).lean();
+
+  if (!enrollment) {
+    throw new AppError('لا تمتلك اشتراكاً نشطاً في هذا الكورس', 403, ERROR_CODES.ENROLLMENT_REQUIRED);
+  }
+
+  if (!lesson.isPublished || (lesson.releaseDate && new Date(lesson.releaseDate) > new Date())) {
+    throw new AppError('هذه المحاضرة غير متاحة حالياً', 403, ERROR_CODES.ENROLLMENT_FEATURE_DENIED);
+  }
+
   // Build update object
   const updateData = {};
   if (watchTimeSeconds !== undefined) updateData.watchTimeSeconds = watchTimeSeconds;

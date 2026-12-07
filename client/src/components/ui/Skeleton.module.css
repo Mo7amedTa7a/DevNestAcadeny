@@ -1,14 +1,12 @@
 /* ============================================================
-   Skeleton — Design System Primitive (Skeleton Loader)
+   Skeleton -Design System Primitive (Skeleton Loader)
    ============================================================ */
 
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-bg) 25%,
-    var(--color-border) 50%,
-    var(--color-bg) 75%
-  );
+  background: linear-gradient(90deg,
+      var(--color-bg) 25%,
+      var(--color-border) 50%,
+      var(--color-bg) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite ease-in-out;
   border-radius: var(--radius-md);
@@ -59,6 +57,7 @@
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }

@@ -14,14 +14,21 @@ const User = require('./auth.model');
  * @returns {{ user: object, accessToken: string, refreshToken: string }}
  */
 const login = async (identifier, password) => {
-  // Determine lookup field: student codes match DN-XX-XX-XXX pattern
-  const isStudentCode = /^DN-/i.test(identifier);
+  const trimmed = identifier.trim();
+  const upper = trimmed.toUpperCase();
+  let query;
 
-  const query = isStudentCode
-    ? { studentCode: identifier.toUpperCase() }
-    : { email: identifier.toLowerCase() };
+  if (/^DN-INS-/i.test(trimmed)) {
+    query = { instructorCode: upper };
+  } else if (/^DN-/i.test(trimmed)) {
+    query = { studentCode: upper };
+  } else {
+    query = { email: trimmed.toLowerCase() };
+  }
 
-  const user = await User.findOne(query).select('+passwordHash +activeSessionId');
+  const user = await User.findOne(query)
+    .select('+passwordHash +activeSessionId')
+    .populate('assignedCourses', 'title slug cohortName isRegistrationOpen');
 
   if (!user) {
     throw new AppError('Invalid credentials', 401, ERROR_CODES.AUTH_INVALID_CREDENTIALS);
@@ -37,7 +44,7 @@ const login = async (identifier, password) => {
     throw new AppError('Invalid credentials', 401, ERROR_CODES.AUTH_INVALID_CREDENTIALS);
   }
 
-  // Generate new session ID (invalidates any previous session — single-session enforcement)
+  // Generate new session ID (invalidates any previous session -single-session enforcement)
   const sessionId = crypto.randomUUID();
   user.activeSessionId = sessionId;
   await user.save();
@@ -71,7 +78,9 @@ const refresh = async (refreshToken) => {
     throw new AppError('Invalid or expired refresh token', 401, ERROR_CODES.AUTH_REFRESH_FAILED);
   }
 
-  const user = await User.findById(decoded.userId).select('+activeSessionId');
+  const user = await User.findById(decoded.userId)
+    .select('+activeSessionId')
+    .populate('assignedCourses', 'title slug cohortName isRegistrationOpen');
 
   if (!user || !user.isActive) {
     throw new AppError('Invalid refresh token', 401, ERROR_CODES.AUTH_REFRESH_FAILED);
@@ -92,7 +101,7 @@ const refresh = async (refreshToken) => {
 };
 
 /**
- * Logout — clear the user's active session.
+ * Logout -clear the user's active session.
  *
  * @param {string} userId
  */
@@ -107,7 +116,9 @@ const logout = async (userId) => {
  * @returns {object} User document (sanitized via toJSON transform)
  */
 const getMe = async (userId) => {
-  const user = await User.findById(userId).lean();
+  const user = await User.findById(userId)
+    .populate('assignedCourses', 'title slug cohortName isRegistrationOpen')
+    .lean();
 
   if (!user) {
     throw new AppError('User not found', 404, ERROR_CODES.NOT_FOUND);

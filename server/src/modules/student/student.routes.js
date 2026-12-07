@@ -1,7 +1,12 @@
 const { Router } = require('express');
 const { protect } = require('../../middlewares/auth.middleware');
 const { validate } = require('../../middlewares/validate.middleware');
-const { updateProgressSchema, resolveVideoTokenSchema } = require('./student.validation');
+const {
+  updateProgressSchema,
+  resolveVideoTokenSchema,
+  studentIdParamSchema,
+  studentCourseIdParamSchema,
+} = require('./student.validation');
 const studentController = require('./student.controller');
 
 const router = Router();
@@ -13,10 +18,18 @@ router.use(protect);
 router.get('/dashboard', studentController.getDashboard);
 
 // Course lessons playlist
-router.get('/courses/:courseId/lessons', studentController.getCourseLessons);
+router.get(
+  '/courses/:courseId/lessons',
+  validate({ params: studentCourseIdParamSchema }),
+  studentController.getCourseLessons
+);
 
 // Secure lesson viewer (with encrypted token)
-router.get('/lessons/:id', studentController.getSecureLesson);
+router.get(
+  '/lessons/:id',
+  validate({ params: studentIdParamSchema }),
+  studentController.getSecureLesson
+);
 
 // In-memory token resolution for player initialization
 router.post(
@@ -28,7 +41,7 @@ router.post(
 // Progress tracking & Mark as completed
 router.post(
   '/lessons/:id/progress',
-  validate({ body: updateProgressSchema }),
+  validate({ params: studentIdParamSchema, body: updateProgressSchema }),
   studentController.updateLessonProgress
 );
 

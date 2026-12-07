@@ -10,20 +10,23 @@ const corsOptions = {
     const configuredOrigins = (env.CLIENT_URL || '')
       .split(',')
       .map((u) => u.trim().replace(/\/$/, ''))
-      .filter(Boolean);
+      .filter((u) => u && u !== '*');
 
-    // Check exact matches or wildcard
-    if (configuredOrigins.includes(origin) || configuredOrigins.includes('*')) {
+    // Check explicit configured production / preview origins
+    if (configuredOrigins.includes(origin)) {
       return callback(null, true);
     }
 
-    // Allow local development (any port)
-    if (/^https?:\/\/localhost(:\d+)?$/.test(origin) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)) {
+    // Allow local development only when not in production
+    if (
+      env.NODE_ENV !== 'production' &&
+      (/^https?:\/\/localhost(:\d+)?$/.test(origin) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin))
+    ) {
       return callback(null, true);
     }
 
-    // Allow any official Vercel preview & production deployment
-    if (/^https:\/\/.*\.vercel\.app$/.test(origin)) {
+    // Allow strictly DevNest Academy Vercel preview & production deployments
+    if (/^https:\/\/dev-?nest[-a-z0-9]*\.vercel\.app$/.test(origin)) {
       return callback(null, true);
     }
 

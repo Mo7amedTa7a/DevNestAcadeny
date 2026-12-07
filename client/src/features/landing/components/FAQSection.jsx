@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Plus, MessageCircle } from 'lucide-react';
+import { PillCTA } from '@/components/ui';
+import { useScrollReveal } from '@/lib/useMotion';
 import styles from './FAQSection.module.css';
 
 /**
@@ -38,52 +41,77 @@ export const faqsData = [
 ];
 
 /**
- * Interactive FAQ Accordion Section.
+ * Sticky-Split FAQ Accordion modeled directly after Route (#faq):
+ * - Sticky header column on desktop with CTA pill
+ * - Smooth animated height reveal & rotating circular +/x disc
  */
 export default function FAQSection() {
   const [openIndex, setOpenIndex] = useState(0);
+  const [sectionRef, isVisible] = useScrollReveal({ threshold: 0.1 });
 
   const toggle = (idx) => {
-    setOpenIndex(openIndex === idx ? null : idx);
+    setOpenIndex((prev) => (prev === idx ? null : idx));
   };
 
   return (
-    <section id="faq" className={styles.section}>
+    <section id="faq" ref={sectionRef} className={styles.section}>
       <div className={styles.container}>
-        <div className={styles.header}>
-          <span className={styles.tagline}>الأسئلة الشائعة</span>
-          <h2 className={styles.title}>كل ما تحتاج معرفته قبل الانضمام</h2>
-          <p className={styles.subtitle}>
-            إجابات واضحة ومباشرة لأهم الأسئلة المتكررة من المتقدمين للأكاديمية.
-          </p>
-        </div>
+        <div className={styles.splitGrid}>
+          {/* Sticky Header Column */}
+          <div
+            className={`${styles.stickyCol} revealTarget`}
+            data-visible={isVisible}
+            style={{ '--stagger': 0 }}
+          >
+            <span className={styles.tagline}>الأسئلة الشائعة</span>
+            <h2 className={styles.title}>لسه عندك سؤال؟</h2>
+            <p className={styles.subtitle}>
+              أوضح الإجابات حول نظام التدريب، المراجعات، والدفع.
+            </p>
+            <PillCTA
+              variant="outline"
+              size="md"
+              href="https://wa.me/201014176434"
+              target="_blank"
+              rel="noopener noreferrer"
+              icon={<MessageCircle size={16} />}
+            >
+              تواصل مع فريق القبول
+            </PillCTA>
+          </div>
 
-        <div className={styles.accordion}>
-          {faqsData.map((faq, idx) => {
-            const isOpen = openIndex === idx;
-            return (
-              <div
-                key={idx}
-                className={`${styles.faqItem} ${isOpen ? styles['faqItem--open'] : ''}`}
-              >
-                <button
-                  type="button"
-                  className={styles.questionBtn}
-                  onClick={() => toggle(idx)}
-                  aria-expanded={isOpen}
+          {/* Accordion Rows Column */}
+          <div className={styles.accordion}>
+            {faqsData.map((faq, idx) => {
+              const isOpen = openIndex === idx;
+              return (
+                <div
+                  key={idx}
+                  data-visible={isVisible}
+                  style={{ '--stagger': idx + 1 }}
+                  className={`${styles.faqItem} ${isOpen ? styles['faqItem--open'] : ''} revealTarget`}
                 >
-                  <span className={styles.questionText}>{faq.question}</span>
-                  <span className={styles.arrowIcon}>{isOpen ? '−' : '+'}</span>
-                </button>
+                  <button
+                    type="button"
+                    className={styles.questionBtn}
+                    onClick={() => toggle(idx)}
+                    aria-expanded={isOpen}
+                  >
+                    <span className={styles.questionText}>{faq.question}</span>
+                    <span className={styles.iconDisc} aria-hidden="true">
+                      <Plus size={16} strokeWidth={2.5} />
+                    </span>
+                  </button>
 
-                {isOpen && (
-                  <div className={styles.answerWrapper}>
-                    <p className={styles.answerText}>{faq.answer}</p>
+                  <div className={styles.answerCollapse} data-open={isOpen}>
+                    <div className={styles.answerInner}>
+                      <p className={styles.answerText}>{faq.answer}</p>
+                    </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

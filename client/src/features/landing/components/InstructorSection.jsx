@@ -1,51 +1,83 @@
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Code2, MessageCircle } from 'lucide-react';
+import { PillCTA } from '@/components/ui';
+import { useScrollReveal, useCountUp } from '@/lib/useMotion';
 import styles from './InstructorSection.module.css';
 
 /**
- * Mentorship & Academic Leadership Section.
- * Uses clean Lucide React icons.
+ * Mentorship & Academic Leadership Section - Concise & Scannable
  */
 export default function InstructorSection() {
+  const [sectionRef, isVisible] = useScrollReveal({ threshold: 0.12 });
+  const yearsCount = useCountUp(6, isVisible, 1000);
+
   const highlights = [
-    'خبرة عملية تتجاوز 6 سنوات في هندسة البرمجيات والأنظمة السحابية.',
-    'نخبة من المهندسين الممارسين والمختصين في كل مسار (Web, AI, Data, QA).',
-    'مراجعات كود فردية دقيقة 1:1 ودروس توجيه مباشر أسبوعياً.',
-    'تأهيل مستمر وإعداد واقعي لمساعدتك في اجتياز المقابلات التقنية.',
+    'مراجعات كود فردية 1:1 سطر بسطر عبر GitHub.',
+    'توجيه مباشر وأسبوعي لحل المشكلات وبناء المعمارية.',
+    'تجهيز السيرة الذاتية ومحاكاة المقابلات التقنية.',
   ];
 
   return (
-    <section id="instructor" className={styles.section}>
+    <section id="instructor" ref={sectionRef} className={styles.section}>
       <div className={styles.container}>
-        <div className={styles.wrapper}>
-          {/* Avatar / Shield box */}
-          <div className={styles.avatarBox}>
-            <div className={styles.avatarPlaceholder}>
-              <span className={styles.codeIcon}>&lt;DN/&gt;</span>
+        <div
+          className={`${styles.wrapper} noise-surface revealTarget`}
+          data-visible={isVisible}
+          style={{ '--stagger': 0 }}
+        >
+          {/* Architectural Framed Portrait */}
+          <div className={styles.avatarCol}>
+            <div className={styles.framedPortrait}>
+              <div className={styles.frameGlow} aria-hidden="true" />
+              <div className={styles.frameGrid} aria-hidden="true" />
+              <span className={styles.codeBadge} dir="ltr">
+                &lt;DN/&gt;
+              </span>
+              <span className={styles.roleRibbon} dir="ltr">
+                Engineering Mentors
+              </span>
             </div>
-            <div className={styles.experienceBadge}>
-              <strong>+6 سنوات</strong>
-              <span>خبرة في سوق العمل</span>
+
+            <div className={styles.experiencePill}>
+              <strong dir="ltr">+{yearsCount} سنوات</strong>
+              <span>خبرة سوق العمل</span>
             </div>
           </div>
 
-          {/* Bio text */}
+          {/* Concise Bio */}
           <div className={styles.bioContent}>
-            <span className={styles.tagline}>الإشراف الأكاديمي والتدريب</span>
+            <span className={styles.tagline}>الإشراف الأكاديمي</span>
             <h2 className={styles.name}>فريق الإشراف الهندسي المباشر</h2>
-            <p className={styles.roleTitle}>Engineering Mentors & Tech Leads</p>
-
             <p className={styles.bioText}>
-              في DevNest Academy، نؤمن بأن البرمجة الحقيقية تُكتسب بالممارسة وحل المشكلات وكتابة الكود والخطأ ثم التصحيح.
-              هدفنا تمكينك من اكتساب عقلية المهندس المستقل القادر على البحث، وهندسة الحلول النظيفة، والعمل بكفاءة داخل فرق التطوير العالمية.
+              مهندسو برمجيات ممارسون في سوق العمل، يرافقونك بالتطبيق المباشر ومراجعات الكود حتى
+              امتلاك عقلية المهندس المحترف.
             </p>
 
             <div className={styles.highlightsList}>
               {highlights.map((h, i) => (
                 <div key={i} className={styles.highlightItem}>
-                  <CheckCircle2 size={16} className={styles.star} />
+                  <span className={styles.checkDisc}>
+                    <CheckCircle2 size={15} />
+                  </span>
                   <span>{h}</span>
                 </div>
               ))}
+            </div>
+
+            <div className={styles.ctaRow}>
+              <PillCTA
+                variant="outline"
+                size="sm"
+                href="https://wa.me/201014176434"
+                target="_blank"
+                rel="noopener noreferrer"
+                icon={<MessageCircle size={15} />}
+              >
+                استشارة لاختيار مسارك
+              </PillCTA>
+              <a href="#tracks" className={styles.secondaryHint}>
+                <Code2 size={15} />
+                <span>المسارات الهندسية</span>
+              </a>
             </div>
           </div>
         </div>

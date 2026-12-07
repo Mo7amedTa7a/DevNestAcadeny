@@ -1,4 +1,4 @@
-# DevNest Academy — Project Specification (PRD)
+# DevNest Academy -Project Specification (PRD)
 
 ## 1. Vision & Scope
 **DevNest Academy** is a full-stack Learning Management System (LMS) and marketing platform for a programming academy.
@@ -43,8 +43,8 @@
 - **Strict Enrollment Gate:** Course sessions/videos are NEVER accessible publicly. Only students with an active enrollment record for that specific course can view its lessons.
 - **Session-by-Session Release (Drip Control):** Each lesson has `isPublished` (boolean) and an optional `releaseDate`. Admin controls exactly when each session becomes visible.
 - **Two Enrollment Tiers (Built-in for Future Scaling):**
-  1. **`cohort` (Live Round — Phase 1 Default):** Sees sessions as they are released session-by-session + full access to Assignments, Quizzes, Exams, and Live Leaderboard.
-  2. **`recorded_only` (Self-Paced — Future Phase):** Unlocked by Admin after payment for completed courses. Instant access to all published sessions, with Assignments, Exams, and Leaderboard disabled via enrollment feature flags.
+  1. **`cohort` (Live Round -Phase 1 Default):** Sees sessions as they are released session-by-session + full access to Assignments, Quizzes, Exams, and Live Leaderboard.
+  2. **`recorded_only` (Self-Paced -Future Phase):** Unlocked by Admin after payment for completed courses. Instant access to all published sessions, with Assignments, Exams, and Leaderboard disabled via enrollment feature flags.
 
 ## 4. Core MongoDB Collections (High-Level Schema)
 - `Users`: `{ fullName, email, phone, passwordHash, role: ['admin', 'student'], studentCode (unique), activeSessionId, isActive }`

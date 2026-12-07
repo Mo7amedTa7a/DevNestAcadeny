@@ -138,7 +138,7 @@ export default function ApprovePaymentModal({ isOpen, onClose, applicant, onSucc
                   onChange={(e) => setAccessType(e.target.value)}
                 />
                 <div>
-                  <strong>الدفعة التفاعلية (Cohort) — الوضع الافتراضي</strong>
+                  <strong>الدفعة التفاعلية (Cohort) -الوضع الافتراضي</strong>
                   <p>وصول للمحاضرات + تسليم المهام + الاختبارات + الظهور في لوحة المتصدرين.</p>
                 </div>
               </label>
@@ -161,7 +161,7 @@ export default function ApprovePaymentModal({ isOpen, onClose, applicant, onSucc
 
           {/* Optional Initial Password */}
           <Input
-            label="كلمة المرور الأولية للطالب (اختياري — سيتم توليد كلمة سر تلقائية إذا تُركت فارغة)"
+            label="كلمة المرور الأولية للطالب (اختياري -سيتم توليد كلمة سر تلقائية إذا تُركت فارغة)"
             type="text"
             dir="ltr"
             placeholder="اتركها فارغة للتوليد التلقائي (DevNest@1234)"

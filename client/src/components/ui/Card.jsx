@@ -1,7 +1,7 @@
 import styles from './Card.module.css';
 
 /**
- * DevNest Academy — Card primitive.
+ * DevNest Academy -Card primitive.
  *
  * @param {'flat'|'elevated'} variant
  * @param {'sm'|'md'|'lg'} padding

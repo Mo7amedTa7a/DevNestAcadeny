@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   Plus,
   ClipboardCheck,
@@ -12,16 +13,22 @@ import {
 import { Button, Badge, Skeleton } from '@/components/ui';
 import SEO from '@/components/seo/SEO';
 import { useToast } from '@/components/ui/Toast';
-import { getCourseBySlug } from '@/features/landing/api/courses.api';
 import { getAdminTasks, deleteAdminTask } from '../api/tasksAdmin.api';
 import TaskModal from '../components/TaskModal';
 import SubmissionsDrawer from '../components/SubmissionsDrawer';
 import styles from './AdminTasksPage.module.css';
 
-export default function AdminTasksPage() {
+export default function AdminTasksPage({ apiAdapter } = {}) {
+  const { course } = useOutletContext() || {};
   const { addToast } = useToast();
 
-  const [course, setCourse] = useState(null);
+  const fetchTasksFn = apiAdapter?.getTasks || getAdminTasks;
+  const deleteTaskFn = apiAdapter?.deleteTask || deleteAdminTask;
+  const createTaskFn = apiAdapter?.createTask;
+  const updateTaskFn = apiAdapter?.updateTask;
+  const fetchSubmissionsFn = apiAdapter?.getSubmissions;
+  const gradeSubmissionFn = apiAdapter?.gradeSubmission;
+
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,25 +38,25 @@ export default function AdminTasksPage() {
   const [isSubmissionsOpen, setIsSubmissionsOpen] = useState(false);
   const [activeTaskForSubmissions, setActiveTaskForSubmissions] = useState(null);
 
-  const fetchCourseAndTasks = async () => {
+  const fetchCourseAndTasks = useCallback(async () => {
+    if (!course?._id) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
-      const courseData = await getCourseBySlug('frontend-development');
-      setCourse(courseData);
-      if (courseData?._id) {
-        const taskList = await getAdminTasks(courseData._id);
-        setTasks(taskList || []);
-      }
-    } catch (err) {
+      const taskList = await fetchTasksFn(course._id);
+      setTasks(taskList || []);
+    } catch {
       addToast({ type: 'error', message: 'فشل تحميل بيانات المهام' });
     } finally {
       setLoading(false);
     }
-  };
+  }, [course?._id, fetchTasksFn, addToast]);
 
   useEffect(() => {
     fetchCourseAndTasks();
-  }, []);
+  }, [fetchCourseAndTasks]);
 
   const handleOpenCreate = () => {
     setSelectedTask(null);
@@ -76,10 +83,10 @@ export default function AdminTasksPage() {
     }
 
     try {
-      await deleteAdminTask(task._id);
+      await deleteTaskFn(task._id);
       addToast({ type: 'success', message: 'تم حذف المهمة بنجاح' });
       setTasks((prev) => prev.filter((t) => t._id !== task._id));
-    } catch (err) {
+    } catch {
       addToast({ type: 'error', message: 'فشل حذف المهمة' });
     }
   };
@@ -268,6 +275,8 @@ export default function AdminTasksPage() {
           task={selectedTask}
           courseId={course?._id}
           onSuccess={fetchCourseAndTasks}
+          createFn={createTaskFn}
+          updateFn={updateTaskFn}
         />
 
         {/* Submissions Drawer */}
@@ -275,6 +284,8 @@ export default function AdminTasksPage() {
           isOpen={isSubmissionsOpen}
           onClose={() => setIsSubmissionsOpen(false)}
           taskId={activeTaskForSubmissions?._id}
+          fetchFn={fetchSubmissionsFn}
+          gradeFn={gradeSubmissionFn}
         />
       </div>
     </>

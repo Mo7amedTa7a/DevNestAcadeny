@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   Plus,
   ShieldAlert,
@@ -11,16 +12,21 @@ import {
 import { Button, Badge, Skeleton } from '@/components/ui';
 import SEO from '@/components/seo/SEO';
 import { useToast } from '@/components/ui/Toast';
-import { getCourseBySlug } from '@/features/landing/api/courses.api';
 import { getAdminAssessments, deleteAdminAssessment } from '../api/assessmentsAdmin.api';
 import ExamBuilderModal from '../components/ExamBuilderModal';
 import ExamAttemptsDrawer from '../components/ExamAttemptsDrawer';
 import styles from './AdminExamsPage.module.css';
 
-export default function AdminExamsPage() {
+export default function AdminExamsPage({ apiAdapter } = {}) {
+  const { course } = useOutletContext() || {};
   const { addToast } = useToast();
 
-  const [course, setCourse] = useState(null);
+  const fetchAssessmentsFn = apiAdapter?.getAssessments || getAdminAssessments;
+  const deleteAssessmentFn = apiAdapter?.deleteAssessment || deleteAdminAssessment;
+  const createAssessmentFn = apiAdapter?.createAssessment;
+  const updateAssessmentFn = apiAdapter?.updateAssessment;
+  const fetchAttemptsFn = apiAdapter?.getAttempts;
+
   const [assessments, setAssessments] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -30,25 +36,25 @@ export default function AdminExamsPage() {
   const [isAttemptsOpen, setIsAttemptsOpen] = useState(false);
   const [activeAssessmentForAttempts, setActiveAssessmentForAttempts] = useState(null);
 
-  const fetchCourseAndAssessments = async () => {
+  const fetchCourseAndAssessments = useCallback(async () => {
+    if (!course?._id) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
-      const courseData = await getCourseBySlug('frontend-development');
-      setCourse(courseData);
-      if (courseData?._id) {
-        const list = await getAdminAssessments(courseData._id);
-        setAssessments(list || []);
-      }
-    } catch (err) {
+      const list = await fetchAssessmentsFn(course._id);
+      setAssessments(list || []);
+    } catch {
       addToast({ type: 'error', message: 'فشل تحميل بيانات الاختبارات' });
     } finally {
       setLoading(false);
     }
-  };
+  }, [course?._id, fetchAssessmentsFn, addToast]);
 
   useEffect(() => {
     fetchCourseAndAssessments();
-  }, []);
+  }, [fetchCourseAndAssessments]);
 
   const handleOpenCreate = () => {
     setSelectedAssessment(null);
@@ -75,10 +81,10 @@ export default function AdminExamsPage() {
     }
 
     try {
-      await deleteAdminAssessment(a._id);
+      await deleteAssessmentFn(a._id);
       addToast({ type: 'success', message: 'تم حذف الاختبار بنجاح' });
       setAssessments((prev) => prev.filter((item) => item._id !== a._id));
-    } catch (err) {
+    } catch {
       addToast({ type: 'error', message: 'فشل حذف الاختبار' });
     }
   };
@@ -254,6 +260,8 @@ export default function AdminExamsPage() {
           assessment={selectedAssessment}
           courseId={course?._id}
           onSuccess={fetchCourseAndAssessments}
+          createFn={createAssessmentFn}
+          updateFn={updateAssessmentFn}
         />
 
         {/* Attempts Drawer */}
@@ -261,6 +269,7 @@ export default function AdminExamsPage() {
           isOpen={isAttemptsOpen}
           onClose={() => setIsAttemptsOpen(false)}
           assessmentId={activeAssessmentForAttempts?._id}
+          fetchFn={fetchAttemptsFn}
         />
       </div>
     </>

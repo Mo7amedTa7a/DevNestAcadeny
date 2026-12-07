@@ -16,6 +16,7 @@ const authRoutes = require('./modules/auth/auth.routes');
 const coursesRoutes = require('./modules/courses/courses.routes');
 const registrationsRoutes = require('./modules/registrations/registrations.routes');
 const adminRoutes = require('./modules/admin/admin.routes');
+const instructorRoutes = require('./modules/instructor/instructor.routes');
 const studentRoutes = require('./modules/student/student.routes');
 const tasksRoutes = require('./modules/tasks/tasks.routes');
 const tasksAdminRoutes = require('./modules/tasks/tasksAdmin.routes');
@@ -26,14 +27,20 @@ const Course = require('./modules/courses/courses.model');
 
 const app = express();
 
-// Performance — Compression middleware (Gzip / Brotli)
+// Trust Vercel / reverse-proxy headers so express-rate-limit tracks real client IPs
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+// Performance -Compression middleware (Gzip / Brotli)
 app.use(compression());
 
 // ----- Security Middleware -----
 
-// 1. Helmet — HTTP security headers + strict CSP
+// 1. Helmet -HTTP security headers + strict CSP
 app.use(
   helmet({
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    crossOriginResourcePolicy: { policy: 'same-site' },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
@@ -50,16 +57,16 @@ app.use(
   })
 );
 
-// 2. CORS — strict allowlist
+// 2. CORS -strict allowlist
 app.use(cors(corsOptions));
 
-// 3. JSON body parser — 100kb limit
+// 3. JSON body parser -100kb limit
 app.use(express.json({ limit: '100kb' }));
 
 // 4. URL-encoded body parser
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
-// 5. MongoDB query sanitization — prevent NoSQL injection (Express 5 compat)
+// 5. MongoDB query sanitization -prevent NoSQL injection (Express 5 compat)
 // express-mongo-sanitize tries to set req.query which is read-only in Express 5,
 // so we sanitize only req.body and req.params
 app.use((req, _res, next) => {
@@ -112,12 +119,14 @@ const assessmentLimiter = rateLimit({
 // ----- API Routes -----
 
 app.use('/api/auth/login', authLoginLimiter);
+app.use('/api/auth/refresh', authLoginLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/courses', coursesRoutes);
 app.use('/api/registrations', registrationsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/tasks', tasksAdminRoutes);
 app.use('/api/admin/assessments', assessmentsAdminRoutes);
+app.use('/api/instructor', instructorRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/tasks', tasksRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
@@ -146,7 +155,7 @@ app.get('/api/health', (_req, res) => {
 
 // ----- Public SEO Endpoints -----
 
-// 1. robots.txt — Crawler instructions
+// 1. robots.txt -Crawler instructions
 app.get('/robots.txt', (_req, res) => {
   res.type('text/plain');
   res.send(`User-agent: *
@@ -162,7 +171,7 @@ Sitemap: https://devnest.academy/sitemap.xml
 `);
 });
 
-// 2. sitemap.xml — Dynamic XML sitemap
+// 2. sitemap.xml -Dynamic XML sitemap
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
     const courses = await Course.find({ isActive: true }).select('slug updatedAt').lean();

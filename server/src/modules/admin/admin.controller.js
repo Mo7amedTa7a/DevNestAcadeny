@@ -71,9 +71,19 @@ const toggleCourseRegistration = asyncHandler(async (req, res) => {
 });
 
 // Students
-const getStudents = asyncHandler(async (_req, res) => {
-  const students = await adminService.getStudents();
+const getStudents = asyncHandler(async (req, res) => {
+  const students = await adminService.getStudents(req.query);
   sendSuccess(res, 'Students retrieved', { students });
+});
+
+const getStudentDetails = asyncHandler(async (req, res) => {
+  const details = await adminService.getStudentDetails(req.params.id);
+  sendSuccess(res, 'Student details retrieved', details);
+});
+
+const updateStudentAdmin = asyncHandler(async (req, res) => {
+  const result = await adminService.updateStudentAdmin(req.params.id, req.body);
+  sendSuccess(res, 'تم تحديث بيانات الطالب بنجاح', result);
 });
 
 const resetStudentSession = asyncHandler(async (req, res) => {
@@ -85,6 +95,43 @@ const toggleStudentActive = asyncHandler(async (req, res) => {
   const student = await adminService.toggleStudentActive(req.params.id);
   const statusStr = student.isActive ? 'مفعل' : 'مجمد';
   sendSuccess(res, `تم تعديل حالة الحساب إلى: ${statusStr}`, { student });
+});
+
+// Instructors
+const getInstructors = asyncHandler(async (_req, res) => {
+  const instructors = await adminService.getInstructors();
+  sendSuccess(res, 'Instructors retrieved', { instructors });
+});
+
+const createInstructor = asyncHandler(async (req, res) => {
+  const result = await adminService.createInstructor(req.user.id, req.body);
+  sendSuccess(res, 'تم إنشاء حساب المدرب وتعيين المسارات بنجاح!', result, 201);
+});
+
+const updateInstructor = asyncHandler(async (req, res) => {
+  const instructor = await adminService.updateInstructor(req.params.id, req.body);
+  sendSuccess(res, 'تم تحديث بيانات وصلاحيات المدرب بنجاح', { instructor });
+});
+
+const resetInstructorPassword = asyncHandler(async (req, res) => {
+  const result = await adminService.resetInstructorPassword(req.params.id, req.body);
+  sendSuccess(res, 'تم إعادة تعيين كلمة مرور المدرب بنجاح', result);
+});
+
+const resetInstructorSession = asyncHandler(async (req, res) => {
+  const result = await adminService.resetInstructorSession(req.params.id);
+  sendSuccess(res, result.message);
+});
+
+const toggleInstructorActive = asyncHandler(async (req, res) => {
+  const instructor = await adminService.toggleInstructorActive(req.params.id);
+  const statusStr = instructor.isActive ? 'مفعل' : 'مجمد';
+  sendSuccess(res, `تم تعديل حالة حساب المدرب إلى: ${statusStr}`, { instructor });
+});
+
+const deleteInstructor = asyncHandler(async (req, res) => {
+  const result = await adminService.deleteInstructor(req.params.id);
+  sendSuccess(res, result.message);
 });
 
 // Announcement Settings
@@ -127,8 +174,17 @@ module.exports = {
   deleteLesson,
   toggleCourseRegistration,
   getStudents,
+  getStudentDetails,
+  updateStudentAdmin,
   resetStudentSession,
   toggleStudentActive,
+  getInstructors,
+  createInstructor,
+  updateInstructor,
+  resetInstructorPassword,
+  resetInstructorSession,
+  toggleInstructorActive,
+  deleteInstructor,
   getAnnouncementSettings,
   updateAnnouncementSettings,
   getPublicAnnouncement,

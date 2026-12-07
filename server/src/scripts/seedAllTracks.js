@@ -20,11 +20,11 @@ const tracksData = [
 يركز 100% على التطبيق العملي لبناء واجهات مواقع وتطبيقات حقيقية باستخدام خماسية الواجهات الأساسية:
 (HTML5, CSS3, Bootstrap 5, Modern JavaScript, React) بإشراف مباشر ومراجعات كود فردية سطر بسطر.`,
     level: 'من الصفر حتى الجاهزية لسوق العمل',
-    duration: '4 أشهر (16 أسبوعاً — 48 محاضرة تفاعلية)',
+    duration: '4 أشهر (16 أسبوعاً -48 محاضرة تفاعلية)',
     price: 4500,
     offerPrice: 3500,
     hasOffer: true,
-    offerBadge: 'خصم الحجز المبكر — وفر 1000 ج.م',
+    offerBadge: 'خصم الحجز المبكر -وفر 1000 ج.م',
     offerNote: 'عرض سارٍ للدفعة الأولى أو حتى اكتمال 30 مقعداً',
     features: [
       'تدريب تطبيقي مكثف يركز على متطلبات التوظيف الفعلية (HTML5, CSS3, Bootstrap 5, JS, React)',
@@ -38,7 +38,7 @@ const tracksData = [
     whatsappSupportNumber: '201014176434',
     currency: 'EGP',
     isRegistrationOpen: true,
-    cohortName: 'دفعة 2026 (الدفعة الأولى — متاح للتسجيل)',
+    cohortName: 'دفعة 2026 (الدفعة الأولى -متاح للتسجيل)',
     startDate: new Date('2026-12-15'),
     roadmap: [
       {
@@ -117,7 +117,7 @@ const tracksData = [
     shortDescription: 'احترف بناء خوادم ويب آمنة وعالية الأداء باستخدام Node.js, Express, MongoDB, PostgreSQL وهندسة الأنظمة الموزعة.',
     description: `معسكر هندسي معمق يركز على تصميم وبناء خوادم الويب القوية وواجهات البرمجة RESTful APIs وتأمين قواعد البيانات والتعامل مع ملايين الطلبات بأعلى معايير الأمان.`,
     level: 'من المستوى المتوسط حتى الاحتراف',
-    duration: '3 أشهر (12 أسبوعاً — 36 محاضرة تفاعلية)',
+    duration: '3 أشهر (12 أسبوعاً -36 محاضرة تفاعلية)',
     price: 3800,
     currency: 'EGP',
     isRegistrationOpen: false,
@@ -199,7 +199,7 @@ const tracksData = [
     description: `المسار الهندسي الأكثر شمولاً في سوق العمل الحر والشركات التقنية. 
 ستتعلم فيه بناء تطبيقات الويب من الصفر حتى النشر النهائي عبر MERN Stack بأعلى معايير Clean Architecture.`,
     level: 'من الصفر حتى الاحتراف الكامل',
-    duration: '7 أشهر (28 أسبوعاً — 84 محاضرة تفاعلية)',
+    duration: '7 أشهر (28 أسبوعاً -84 محاضرة تفاعلية)',
     price: 4500,
     currency: 'EGP',
     isRegistrationOpen: false,
@@ -279,7 +279,7 @@ const tracksData = [
     shortDescription: 'انطلق في أسرع المجالات نمواً؛ تعلم لغة Python، وخوارزميات تعلم الآلة، والتعلم العميق، وتطبيقات النماذج اللغوية الكبيرة (LLMs).',
     description: `معسكر برمجي حديث وعملي مصمم لنقلك من الصفر في Python إلى بناء وتدريب ونشر نماذج الذكاء الاصطناعي، ومعالجة اللغات الطبيعية (NLP)، وهندسة الأوامر (Prompt Engineering).`,
     level: 'من الصفر حتى التطبيق العملي المتقدم',
-    duration: '4 أشهر (16 أسبوعاً — 48 محاضرة تفاعلية)',
+    duration: '4 أشهر (16 أسبوعاً -48 محاضرة تفاعلية)',
     price: 4200,
     currency: 'EGP',
     isRegistrationOpen: false,
@@ -360,7 +360,7 @@ const tracksData = [
     description: `مسار متكامل ومطلوب بشدة يؤهلك للعمل كـ Data Analyst في كبرى الشركات والمؤسسات. 
 ستتعلم فيه جمع البيانات وتنظيفها وتحليلها إحصائياً، وبناء Dashboards تفاعلية تدعم متخذي القرار.`,
     level: 'من الصفر ومناسب لجميع التخصصات',
-    duration: '3 أشهر (12 أسبوعاً — 36 محاضرة تفاعلية)',
+    duration: '3 أشهر (12 أسبوعاً -36 محاضرة تفاعلية)',
     price: 3200,
     currency: 'EGP',
     isRegistrationOpen: false,
@@ -441,7 +441,7 @@ const tracksData = [
     shortDescription: 'كن حارس الجودة الأول؛ احترف الفحص اليدوي (Manual Testing) والفحص الآلي (Automated Testing عبر Cypress/Playwright) واختبار الـ APIs.',
     description: `مسار متخصص لإعداد مهندسي جودة البرمجيات (QA Engineers) القادرين على فحص الأنظمة البرمجية واكتشاف الثغرات وتأكيد جاهزية المنتجات للإطلاق.`,
     level: 'من الصفر حتى الجاهزية لسوق العمل',
-    duration: '3 أشهر (12 أسبوعاً — 36 محاضرة تفاعلية)',
+    duration: '3 أشهر (12 أسبوعاً -36 محاضرة تفاعلية)',
     price: 3200,
     currency: 'EGP',
     isRegistrationOpen: false,

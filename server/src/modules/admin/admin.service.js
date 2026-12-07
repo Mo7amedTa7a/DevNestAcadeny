@@ -1,16 +1,28 @@
 const Registration = require('../registrations/registrations.model');
 const Course = require('../courses/courses.model');
 const Lesson = require('../lessons/lessons.model');
+const LessonProgress = require('../lessons/lessonProgress.model');
 const Enrollment = require('../enrollments/enrollments.model');
+const Task = require('../tasks/tasks.model');
+const Submission = require('../tasks/submissions.model');
+const Assessment = require('../assessments/assessments.model');
+const AssessmentAttempt = require('../assessments/assessmentAttempts.model');
 const User = require('../auth/auth.model');
 const { AppError } = require('../../utils/AppError');
-const { generateStudentCode, generateTempPassword } = require('../../utils/codeGenerator');
+const { escapeRegex, sanitizeCsvCell } = require('../../utils/securityHelpers');
+const {
+  getTrackCodePrefix,
+  generateStudentCode,
+  generateInstructorCode,
+  generateTempPassword,
+} = require('../../utils/codeGenerator');
 const {
   ROLES,
   ACCESS_TYPES,
   PAYMENT_STATUS,
   REGISTRATION_STATUS,
   ENROLLMENT_STATUS,
+  SUBMISSION_STATUS,
   ERROR_CODES,
 } = require('../../utils/constants');
 
@@ -23,15 +35,19 @@ const getOverviewStats = async () => {
     paidApplicants,
     pendingApplicants,
     totalStudents,
+    totalInstructors,
     totalCourses,
     publishedLessons,
+    pendingSubmissions,
   ] = await Promise.all([
     Registration.countDocuments(),
     Registration.countDocuments({ paymentStatus: PAYMENT_STATUS.PAID }),
     Registration.countDocuments({ status: REGISTRATION_STATUS.PENDING }),
     User.countDocuments({ role: ROLES.STUDENT, isActive: true }),
+    User.countDocuments({ role: ROLES.INSTRUCTOR, isActive: true }),
     Course.countDocuments({ isActive: true }),
     Lesson.countDocuments({ isPublished: true }),
+    Submission.countDocuments({ status: SUBMISSION_STATUS.PENDING }),
   ]);
 
   const conversionRate =
@@ -50,8 +66,10 @@ const getOverviewStats = async () => {
       paidApplicants,
       pendingApplicants,
       totalStudents,
+      totalInstructors,
       totalCourses,
       publishedLessons,
+      pendingSubmissions,
       conversionRate,
     },
     recentApplicants,
@@ -73,7 +91,7 @@ const getApplicants = async ({ status, paymentStatus, search, page = 1, limit = 
   }
 
   if (search && search.trim()) {
-    const s = search.trim();
+    const s = escapeRegex(search);
     query.$or = [
       { fullName: { $regex: s, $options: 'i' } },
       { email: { $regex: s, $options: 'i' } },
@@ -141,9 +159,11 @@ const approvePaymentAndActivateStudent = async (registrationId, { accessType = A
   let studentCode = user?.studentCode;
   let tempPassword = initialPassword || generateTempPassword();
 
+  const trackPrefix = getTrackCodePrefix(course.slug);
+
   if (!user) {
-    // Generate next unique student code (e.g. DN-FE-26-002)
-    studentCode = await generateStudentCode('FE');
+    // Generate next unique student code matching the selected track (e.g. DN-FE-26-002, DN-BE-26-001)
+    studentCode = await generateStudentCode(trackPrefix);
     const passwordHash = await User.hashPassword(tempPassword);
 
     user = await User.create({
@@ -155,9 +175,15 @@ const approvePaymentAndActivateStudent = async (registrationId, { accessType = A
       studentCode,
       isActive: true,
     });
+  } else if (user.role === ROLES.ADMIN || user.role === ROLES.INSTRUCTOR) {
+    throw new AppError(
+      'لا يمكن تحويل حساب إدارة أو مدرب إلى حساب طالب عبر بوابة التقديم',
+      400,
+      ERROR_CODES.VALIDATION_ERROR
+    );
   } else if (!user.studentCode) {
     // Existing user (e.g. registered before) gets code
-    studentCode = await generateStudentCode('FE');
+    studentCode = await generateStudentCode(trackPrefix);
     user.studentCode = studentCode;
     user.role = ROLES.STUDENT;
     await user.save();
@@ -245,15 +271,15 @@ const exportApplicantsCsv = async (filters = {}) => {
   ];
 
   const rows = applicants.map((a) => [
-    `"${(a.fullName || '').replace(/"/g, '""')}"`,
-    `"${a.email || ''}"`,
-    `"${a.phone || ''}"`,
-    `"${(a.courseId?.title || '').replace(/"/g, '""')}"`,
-    `"${a.courseId?.cohortName || ''}"`,
-    `"${a.experienceLevel || ''}"`,
-    `"${a.paymentStatus === PAYMENT_STATUS.PAID ? 'تم الدفع' : 'غير مدفوع'}"`,
-    `"${a.status}"`,
-    `"${new Date(a.createdAt).toLocaleDateString('ar-EG')}"`,
+    sanitizeCsvCell(a.fullName || ''),
+    sanitizeCsvCell(a.email || ''),
+    sanitizeCsvCell(a.phone || ''),
+    sanitizeCsvCell(a.courseId?.title || ''),
+    sanitizeCsvCell(a.courseId?.cohortName || ''),
+    sanitizeCsvCell(a.experienceLevel || ''),
+    sanitizeCsvCell(a.paymentStatus === PAYMENT_STATUS.PAID ? 'تم الدفع' : 'غير مدفوع'),
+    sanitizeCsvCell(a.status),
+    sanitizeCsvCell(new Date(a.createdAt).toLocaleDateString('ar-EG')),
   ]);
 
   const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
@@ -308,31 +334,272 @@ const toggleCourseRegistration = async (courseId) => {
   return course;
 };
 
-// ----- Students & Sessions Management -----
+// ----- Students & Sessions Management (Full 360 Admin View) -----
 
-const getStudents = async () => {
-  const students = await User.find({ role: ROLES.STUDENT })
+const getStudents = async ({ courseId, search, status } = {}) => {
+  const userQuery = { role: ROLES.STUDENT };
+
+  if (status === 'active') userQuery.isActive = true;
+  if (status === 'suspended') userQuery.isActive = false;
+
+  if (search && search.trim()) {
+    const s = escapeRegex(search);
+    userQuery.$or = [
+      { fullName: { $regex: s, $options: 'i' } },
+      { email: { $regex: s, $options: 'i' } },
+      { studentCode: { $regex: s, $options: 'i' } },
+      { phone: { $regex: s, $options: 'i' } },
+    ];
+  }
+
+  // If filtered by courseId, resolve enrolled student IDs first
+  if (courseId && courseId !== 'all') {
+    const enrolledIds = await Enrollment.find({ courseId }).distinct('studentId');
+    userQuery._id = { $in: enrolledIds };
+  }
+
+  const students = await User.find(userQuery)
     .select('+activeSessionId')
     .sort({ createdAt: -1 })
     .lean();
 
   const studentIds = students.map((s) => s._id);
 
-  // Fetch enrollments
-  const enrollments = await Enrollment.find({ studentId: { $in: studentIds } })
-    .populate('courseId', 'title cohortName')
-    .lean();
+  // Parallel aggregations for complete admin visibility
+  const [enrollments, progressCounts, submissionStats, attemptCounts] = await Promise.all([
+    Enrollment.find({ studentId: { $in: studentIds } })
+      .populate('courseId', 'title slug cohortName')
+      .lean(),
+    LessonProgress.aggregate([
+      { $match: { studentId: { $in: studentIds }, isCompleted: true } },
+      { $group: { _id: '$studentId', count: { $sum: 1 } } },
+    ]),
+    Submission.aggregate([
+      { $match: { studentId: { $in: studentIds } } },
+      {
+        $group: {
+          _id: '$studentId',
+          total: { $sum: 1 },
+          reviewed: {
+            $sum: { $cond: [{ $eq: ['$status', SUBMISSION_STATUS.REVIEWED] }, 1, 0] },
+          },
+          avgScore: { $avg: '$score' },
+        },
+      },
+    ]),
+    AssessmentAttempt.aggregate([
+      { $match: { studentId: { $in: studentIds } } },
+      {
+        $group: {
+          _id: '$studentId',
+          total: { $sum: 1 },
+          avgPct: { $avg: '$percentage' },
+        },
+      },
+    ]),
+  ]);
 
-  const enrollmentMap = {};
+  const enrollmentsMap = {};
   enrollments.forEach((e) => {
-    enrollmentMap[e.studentId.toString()] = e;
+    const sid = e.studentId.toString();
+    if (!enrollmentsMap[sid]) enrollmentsMap[sid] = [];
+    enrollmentsMap[sid].push(e);
   });
 
-  return students.map((s) => ({
-    ...s,
-    hasActiveSession: !!s.activeSessionId,
-    enrollment: enrollmentMap[s._id.toString()] || null,
-  }));
+  const progressMap = {};
+  progressCounts.forEach((p) => {
+    progressMap[p._id.toString()] = p.count;
+  });
+
+  const subMap = {};
+  submissionStats.forEach((s) => {
+    subMap[s._id.toString()] = {
+      total: s.total,
+      reviewed: s.reviewed,
+      avgScore: s.avgScore !== null ? Math.round(s.avgScore) : null,
+    };
+  });
+
+  const attMap = {};
+  attemptCounts.forEach((a) => {
+    attMap[a._id.toString()] = {
+      total: a.total,
+      avgPct: a.avgPct !== null ? Math.round(a.avgPct) : null,
+    };
+  });
+
+  return students.map((s) => {
+    const sid = s._id.toString();
+    const list = enrollmentsMap[sid] || [];
+    const primaryEnrollment =
+      (courseId && courseId !== 'all'
+        ? list.find((e) => e.courseId?._id?.toString() === courseId)
+        : null) ||
+      list[0] ||
+      null;
+
+    return {
+      ...s,
+      hasActiveSession: !!s.activeSessionId,
+      enrollment: primaryEnrollment,
+      enrollments: list,
+      metrics: {
+        completedLessons: progressMap[sid] || 0,
+        submissionsCount: subMap[sid]?.total || 0,
+        reviewedSubmissions: subMap[sid]?.reviewed || 0,
+        avgTaskScore: subMap[sid]?.avgScore ?? null,
+        examsCount: attMap[sid]?.total || 0,
+        avgExamPct: attMap[sid]?.avgPct ?? null,
+      },
+    };
+  });
+};
+
+/**
+ * Full 360-degree student dossier for Admin Command Center.
+ */
+const getStudentDetails = async (studentId) => {
+  const student = await User.findOne({ _id: studentId, role: ROLES.STUDENT })
+    .select('+activeSessionId')
+    .lean();
+
+  if (!student) {
+    throw new AppError('الطالب غير موجود', 404, ERROR_CODES.NOT_FOUND);
+  }
+
+  const [enrollments, progressRows, submissions, attempts] = await Promise.all([
+    Enrollment.find({ studentId }).populate('courseId', 'title slug cohortName').lean(),
+    LessonProgress.find({ studentId }).populate('lessonId', 'title moduleNumber order').lean(),
+    Submission.find({ studentId })
+      .populate('taskId', 'title maxScore moduleNumber')
+      .populate('courseId', 'title slug')
+      .populate('reviewedBy', 'fullName instructorCode')
+      .sort({ createdAt: -1 })
+      .lean(),
+    AssessmentAttempt.find({ studentId })
+      .populate('assessmentId', 'title type passingScore')
+      .populate('courseId', 'title slug')
+      .sort({ createdAt: -1 })
+      .lean(),
+  ]);
+
+  const enrolledCourseIds = enrollments.map((e) => e.courseId?._id).filter(Boolean);
+  const lessonCounts = await Lesson.aggregate([
+    { $match: { courseId: { $in: enrolledCourseIds }, isPublished: true } },
+    { $group: { _id: '$courseId', total: { $sum: 1 } } },
+  ]);
+  const totalLessonMap = {};
+  lessonCounts.forEach((item) => {
+    totalLessonMap[item._id.toString()] = item.total;
+  });
+
+  const enrichedEnrollments = enrollments.map((e) => {
+    const cIdStr = e.courseId?._id?.toString();
+    const totalLessons = totalLessonMap[cIdStr] || 0;
+    const completedLessons = progressRows.filter(
+      (p) => p.courseId?.toString() === cIdStr && p.isCompleted
+    ).length;
+    const progressPct =
+      totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0;
+
+    return {
+      ...e,
+      totalLessons,
+      completedLessons,
+      progressPct,
+    };
+  });
+
+  return {
+    student: {
+      ...student,
+      hasActiveSession: !!student.activeSessionId,
+    },
+    enrollments: enrichedEnrollments,
+    submissions,
+    attempts,
+  };
+};
+
+/**
+ * Admin update for student profile, password reset, and enrollment controls.
+ */
+const updateStudentAdmin = async (studentId, data) => {
+  const student = await User.findOne({ _id: studentId, role: ROLES.STUDENT });
+  if (!student) {
+    throw new AppError('الطالب غير موجود', 404, ERROR_CODES.NOT_FOUND);
+  }
+
+  if (data.fullName !== undefined) student.fullName = data.fullName;
+  if (data.phone !== undefined) student.phone = data.phone;
+  if (typeof data.isActive === 'boolean') {
+    student.isActive = data.isActive;
+    if (!data.isActive) student.activeSessionId = null;
+  }
+
+  let tempPassword = null;
+  if (data.newPassword) {
+    student.passwordHash = await User.hashPassword(data.newPassword);
+    student.activeSessionId = null;
+    tempPassword = data.newPassword;
+  }
+
+  await student.save();
+
+  if (data.enrollment) {
+    const eData = data.enrollment;
+    let enrollment = eData.courseId
+      ? await Enrollment.findOne({ studentId, courseId: eData.courseId })
+      : await Enrollment.findOne({ studentId }).sort({ createdAt: -1 });
+
+    if (!enrollment && eData.courseId) {
+      const course = await Course.findById(eData.courseId).lean();
+      if (!course) {
+        throw new AppError('الكورس غير موجود', 404, ERROR_CODES.NOT_FOUND);
+      }
+      const isCohort = (eData.accessType || ACCESS_TYPES.COHORT) === ACCESS_TYPES.COHORT;
+      enrollment = await Enrollment.create({
+        studentId,
+        courseId: course._id,
+        cohortName: eData.cohortName || course.cohortName || 'الدفعة الأولى',
+        accessType: eData.accessType || ACCESS_TYPES.COHORT,
+        features: {
+          canAccessTasks: eData.features?.canAccessTasks ?? isCohort,
+          canAccessExams: eData.features?.canAccessExams ?? isCohort,
+          showInLeaderboard: eData.features?.showInLeaderboard ?? isCohort,
+        },
+        status: eData.status || ENROLLMENT_STATUS.ACTIVE,
+      });
+    } else if (enrollment) {
+      if (eData.accessType) {
+        enrollment.accessType = eData.accessType;
+        if (!eData.features) {
+          const isCohort = eData.accessType === ACCESS_TYPES.COHORT;
+          enrollment.features = {
+            canAccessTasks: isCohort,
+            canAccessExams: isCohort,
+            showInLeaderboard: isCohort,
+          };
+        }
+      }
+      if (eData.features) {
+        enrollment.features = {
+          canAccessTasks: eData.features.canAccessTasks ?? enrollment.features.canAccessTasks,
+          canAccessExams: eData.features.canAccessExams ?? enrollment.features.canAccessExams,
+          showInLeaderboard:
+            eData.features.showInLeaderboard ?? enrollment.features.showInLeaderboard,
+        };
+      }
+      if (eData.status) enrollment.status = eData.status;
+      if (eData.cohortName) enrollment.cohortName = eData.cohortName;
+      await enrollment.save();
+    }
+  }
+
+  return {
+    student: student.toJSON(),
+    tempPassword,
+  };
 };
 
 const resetStudentSession = async (studentId) => {
@@ -435,7 +702,256 @@ const getPublicAnnouncement = async () => {
 
 // ----- Course Content & Curriculum Management -----
 const getAllCoursesAdmin = async () => {
-  return Course.find({ isActive: true }).sort({ createdAt: 1 }).lean();
+  const [courses, instructors, enrollmentCounts, lessonCounts, taskCounts, examCounts] =
+    await Promise.all([
+      Course.find({ isActive: true }).sort({ createdAt: 1 }).lean(),
+      User.find({ role: ROLES.INSTRUCTOR })
+        .select('fullName email instructorCode specialty isActive assignedCourses')
+        .lean(),
+      Enrollment.aggregate([
+        { $match: { status: ENROLLMENT_STATUS.ACTIVE } },
+        { $group: { _id: '$courseId', count: { $sum: 1 } } },
+      ]),
+      Lesson.aggregate([{ $group: { _id: '$courseId', count: { $sum: 1 } } }]),
+      Task.aggregate([{ $group: { _id: '$courseId', count: { $sum: 1 } } }]),
+      Assessment.aggregate([{ $group: { _id: '$courseId', count: { $sum: 1 } } }]),
+    ]);
+
+  const toMap = (rows) => {
+    const map = {};
+    rows.forEach((r) => {
+      if (r._id) map[r._id.toString()] = r.count;
+    });
+    return map;
+  };
+
+  const studentsMap = toMap(enrollmentCounts);
+  const lessonsMap = toMap(lessonCounts);
+  const tasksMap = toMap(taskCounts);
+  const examsMap = toMap(examCounts);
+
+  return courses.map((course) => {
+    const cId = course._id.toString();
+    const assignedInstructors = instructors.filter((ins) =>
+      (ins.assignedCourses || []).some((id) => id.toString() === cId)
+    );
+    return {
+      ...course,
+      assignedInstructors: assignedInstructors.map((ins) => ({
+        _id: ins._id,
+        fullName: ins.fullName,
+        instructorCode: ins.instructorCode,
+        specialty: ins.specialty,
+        isActive: ins.isActive,
+      })),
+      stats: {
+        studentsCount: studentsMap[cId] || 0,
+        lessonsCount: lessonsMap[cId] || 0,
+        tasksCount: tasksMap[cId] || 0,
+        examsCount: examsMap[cId] || 0,
+      },
+    };
+  });
+};
+
+// ----- Instructors Management (Admin-Created & Track-Scoped) -----
+
+const validateCourseIdsExist = async (courseIds) => {
+  const uniqueIds = [...new Set(courseIds.map((id) => id.toString()))];
+  const validCount = await Course.countDocuments({
+    _id: { $in: uniqueIds },
+    isActive: true,
+  });
+  if (validCount !== uniqueIds.length) {
+    throw new AppError('أحد المسارات المختارة غير موجود أو غير مفعل', 400, ERROR_CODES.VALIDATION_ERROR);
+  }
+  return uniqueIds;
+};
+
+const getInstructors = async () => {
+  const instructors = await User.find({ role: ROLES.INSTRUCTOR })
+    .select('+activeSessionId')
+    .populate('assignedCourses', 'title slug cohortName')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  // Compute live workload stats per track across all assigned instructors
+  const courseIds = [
+    ...new Set(
+      instructors.flatMap((ins) => (ins.assignedCourses || []).map((c) => c._id))
+    ),
+  ];
+
+  const [studentCounts, pendingCounts, lessonCounts, taskCounts] = await Promise.all([
+    Enrollment.aggregate([
+      { $match: { courseId: { $in: courseIds }, status: ENROLLMENT_STATUS.ACTIVE } },
+      { $group: { _id: '$courseId', count: { $sum: 1 } } },
+    ]),
+    Submission.aggregate([
+      { $match: { courseId: { $in: courseIds }, status: SUBMISSION_STATUS.PENDING } },
+      { $group: { _id: '$courseId', count: { $sum: 1 } } },
+    ]),
+    Lesson.aggregate([
+      { $match: { courseId: { $in: courseIds } } },
+      { $group: { _id: '$courseId', count: { $sum: 1 } } },
+    ]),
+    Task.aggregate([
+      { $match: { courseId: { $in: courseIds } } },
+      { $group: { _id: '$courseId', count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const toCountMap = (rows) => {
+    const map = {};
+    rows.forEach((r) => {
+      if (r._id) map[r._id.toString()] = r.count;
+    });
+    return map;
+  };
+
+  const sMap = toCountMap(studentCounts);
+  const pMap = toCountMap(pendingCounts);
+  const lMap = toCountMap(lessonCounts);
+  const tMap = toCountMap(taskCounts);
+
+  return instructors.map((ins) => {
+    const trackIds = (ins.assignedCourses || []).map((c) => c._id.toString());
+    return {
+      ...ins,
+      hasActiveSession: !!ins.activeSessionId,
+      stats: {
+        studentsCount: trackIds.reduce((sum, id) => sum + (sMap[id] || 0), 0),
+        pendingReviewsCount: trackIds.reduce((sum, id) => sum + (pMap[id] || 0), 0),
+        lessonsCount: trackIds.reduce((sum, id) => sum + (lMap[id] || 0), 0),
+        tasksCount: trackIds.reduce((sum, id) => sum + (tMap[id] || 0), 0),
+      },
+    };
+  });
+};
+
+const createInstructor = async (adminId, data) => {
+  const existing = await User.findOne({ email: data.email.toLowerCase() }).lean();
+  if (existing) {
+    throw new AppError('يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل', 409, ERROR_CODES.VALIDATION_ERROR);
+  }
+
+  const validCourseIds = await validateCourseIdsExist(data.assignedCourses);
+  const instructorCode = await generateInstructorCode();
+  const tempPassword = data.password || generateTempPassword();
+  const passwordHash = await User.hashPassword(tempPassword);
+
+  const created = await User.create({
+    fullName: data.fullName,
+    email: data.email.toLowerCase(),
+    phone: data.phone || '',
+    specialty: data.specialty || '',
+    bio: data.bio || '',
+    assignedCourses: validCourseIds,
+    role: ROLES.INSTRUCTOR,
+    instructorCode,
+    passwordHash,
+    createdBy: adminId,
+    isActive: true,
+  });
+
+  const populated = await User.findById(created._id)
+    .populate('assignedCourses', 'title slug cohortName')
+    .lean();
+
+  return {
+    instructor: populated,
+    tempPassword,
+  };
+};
+
+const updateInstructor = async (instructorId, data) => {
+  const instructor = await User.findOne({ _id: instructorId, role: ROLES.INSTRUCTOR });
+  if (!instructor) {
+    throw new AppError('حساب المدرب غير موجود', 404, ERROR_CODES.NOT_FOUND);
+  }
+
+  if (data.email && data.email.toLowerCase() !== instructor.email) {
+    const duplicate = await User.findOne({ email: data.email.toLowerCase() }).lean();
+    if (duplicate) {
+      throw new AppError('هذا البريد الإلكتروني مستخدم بالفعل', 409, ERROR_CODES.VALIDATION_ERROR);
+    }
+    instructor.email = data.email.toLowerCase();
+  }
+
+  if (data.assignedCourses) {
+    instructor.assignedCourses = await validateCourseIdsExist(data.assignedCourses);
+  }
+
+  if (data.fullName !== undefined) instructor.fullName = data.fullName;
+  if (data.phone !== undefined) instructor.phone = data.phone;
+  if (data.specialty !== undefined) instructor.specialty = data.specialty;
+  if (data.bio !== undefined) instructor.bio = data.bio;
+  if (typeof data.isActive === 'boolean') {
+    instructor.isActive = data.isActive;
+    if (!data.isActive) instructor.activeSessionId = null;
+  }
+
+  await instructor.save();
+
+  return User.findById(instructor._id)
+    .populate('assignedCourses', 'title slug cohortName')
+    .lean();
+};
+
+const resetInstructorPassword = async (instructorId, data = {}) => {
+  const instructor = await User.findOne({ _id: instructorId, role: ROLES.INSTRUCTOR });
+  if (!instructor) {
+    throw new AppError('حساب المدرب غير موجود', 404, ERROR_CODES.NOT_FOUND);
+  }
+
+  const tempPassword = data.password || generateTempPassword();
+  instructor.passwordHash = await User.hashPassword(tempPassword);
+  instructor.activeSessionId = null;
+  await instructor.save();
+
+  return {
+    instructorId: instructor._id,
+    fullName: instructor.fullName,
+    email: instructor.email,
+    instructorCode: instructor.instructorCode,
+    tempPassword,
+  };
+};
+
+const resetInstructorSession = async (instructorId) => {
+  const instructor = await User.findOneAndUpdate(
+    { _id: instructorId, role: ROLES.INSTRUCTOR },
+    { activeSessionId: null },
+    { returnDocument: 'after' }
+  );
+  if (!instructor) {
+    throw new AppError('حساب المدرب غير موجود', 404, ERROR_CODES.NOT_FOUND);
+  }
+  return { message: 'تمت إعادة ضبط جلسة المدرب بنجاح' };
+};
+
+const toggleInstructorActive = async (instructorId) => {
+  const instructor = await User.findOne({ _id: instructorId, role: ROLES.INSTRUCTOR });
+  if (!instructor) {
+    throw new AppError('حساب المدرب غير موجود', 404, ERROR_CODES.NOT_FOUND);
+  }
+  instructor.isActive = !instructor.isActive;
+  if (!instructor.isActive) {
+    instructor.activeSessionId = null;
+  }
+  await instructor.save();
+  return instructor.toJSON();
+};
+
+const deleteInstructor = async (instructorId) => {
+  const deleted = await User.findOneAndDelete({
+    _id: instructorId,
+    role: ROLES.INSTRUCTOR,
+  });
+  if (!deleted) {
+    throw new AppError('حساب المدرب غير موجود', 404, ERROR_CODES.NOT_FOUND);
+  }
+  return { message: 'تم حذف حساب المدرب بنجاح' };
 };
 
 const updateCourse = async (courseId, data) => {
@@ -462,8 +978,17 @@ module.exports = {
   deleteLesson,
   toggleCourseRegistration,
   getStudents,
+  getStudentDetails,
+  updateStudentAdmin,
   resetStudentSession,
   toggleStudentActive,
+  getInstructors,
+  createInstructor,
+  updateInstructor,
+  resetInstructorPassword,
+  resetInstructorSession,
+  toggleInstructorActive,
+  deleteInstructor,
   getAnnouncementSettings,
   updateAnnouncementSettings,
   getPublicAnnouncement,

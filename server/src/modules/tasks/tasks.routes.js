@@ -1,7 +1,7 @@
 const { Router } = require('express');
 const { protect } = require('../../middlewares/auth.middleware');
 const { validate } = require('../../middlewares/validate.middleware');
-const { submitTaskSchema } = require('./tasks.validation');
+const { submitTaskSchema, taskIdParamSchema } = require('./tasks.validation');
 const tasksController = require('./tasks.controller');
 
 const router = Router();
@@ -10,6 +10,10 @@ const router = Router();
 router.use(protect);
 
 router.get('/', tasksController.getStudentTasks);
-router.post('/:id/submit', validate({ body: submitTaskSchema }), tasksController.submitTask);
+router.post(
+  '/:id/submit',
+  validate({ params: taskIdParamSchema, body: submitTaskSchema }),
+  tasksController.submitTask
+);
 
 module.exports = router;

@@ -1,0 +1,160 @@
+/* ============================================================
+   DevNest Academy -Custom High-FPS Motion Engine
+   Inspired by Route's crisp zero-dependency animations:
+   - Cubic-bezier fadeInUp staggered hero entrances
+   - IntersectionObserver scroll reveals
+   - Noise texture surface utility
+   - Ambient levitating tech tiles & soft cyan pulse
+   ============================================================ */
+
+/* ----- Core Entrance Keyframes ----- */
+@keyframes dnFadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dnScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translate3d(0, 14px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dnFloatGentle {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--tile-rotate, 0deg));
+  }
+
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(var(--tile-rotate, 0deg));
+  }
+}
+
+@keyframes dnFloatReverse {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--tile-rotate, 0deg));
+  }
+
+  50% {
+    transform: translate3d(0, 10px, 0) rotate(var(--tile-rotate, 0deg));
+  }
+}
+
+@keyframes dnPulseGlow {
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+    box-shadow: 0 0 0 0 rgba(0, 194, 255, 0.55);
+  }
+
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+    box-shadow: 0 0 0 8px rgba(0, 194, 255, 0);
+  }
+}
+
+@keyframes dnMarqueeScrollLeft {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes dnMarqueeScrollRight {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dnOrbitPulse {
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+/* ----- Immediate Hero Stagger Classes ----- */
+.heroEnter {
+  animation: dnFadeInUp 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.heroEnterDelay1 {
+  animation-delay: 60ms;
+}
+
+.heroEnterDelay2 {
+  animation-delay: 140ms;
+}
+
+.heroEnterDelay3 {
+  animation-delay: 220ms;
+}
+
+.heroEnterDelay4 {
+  animation-delay: 300ms;
+}
+
+.heroEnterDelay5 {
+  animation-delay: 380ms;
+}
+
+/* ----- Scroll-Triggered Reveal System ----- */
+.revealTarget {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--stagger, 0) * 75ms);
+  will-change: opacity, transform;
+}
+
+.revealTarget[data-visible='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* ----- Reduced Motion Safety ----- */
+@media (prefers-reduced-motion: reduce) {
+
+  .heroEnter,
+  .revealTarget {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

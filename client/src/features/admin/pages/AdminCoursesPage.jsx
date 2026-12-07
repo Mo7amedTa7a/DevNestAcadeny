@@ -201,12 +201,12 @@ export default function AdminCoursesPage() {
         Array.isArray(course.features) && course.features.length > 0
           ? [...course.features]
           : [
-              'تدريب تطبيقي مكثف يركز على متطلبات التوظيف الفعلية',
-              'مراجعة كود فردية 1:1 لكل مشروع مع مهندس برمجيات',
-              'بناء 5 مشاريع واقعية متكاملة ترفع كودها على GitHub',
-              'جلسات إرشاد أسبوعية مباشرة وإجابة على كافة الاستفسارات',
-              'شهادة إتمام معتمدة بكود تحقق رقمي رسمي',
-            ],
+            'تدريب تطبيقي مكثف يركز على متطلبات التوظيف الفعلية',
+            'مراجعة كود فردية 1:1 لكل مشروع مع مهندس برمجيات',
+            'بناء 5 مشاريع واقعية متكاملة ترفع كودها على GitHub',
+            'جلسات إرشاد أسبوعية مباشرة وإجابة على كافة الاستفسارات',
+            'شهادة إتمام معتمدة بكود تحقق رقمي رسمي',
+          ],
       roadmap: course.roadmap ? JSON.parse(JSON.stringify(course.roadmap)) : [],
     });
   };
@@ -371,9 +371,8 @@ export default function AdminCoursesPage() {
             </div>
 
             <div
-              className={`${styles.officialAnnouncement} ${
-                !announcement.isEnabled ? styles['officialAnnouncement--disabled'] : ''
-              }`}
+              className={`${styles.officialAnnouncement} ${!announcement.isEnabled ? styles['officialAnnouncement--disabled'] : ''
+                }`}
             >
               <div className={styles.announcementBadge}>
                 <span className={styles.pulseDot} aria-hidden="true" />
@@ -406,9 +405,8 @@ export default function AdminCoursesPage() {
               <div className={styles.modeTabs}>
                 <button
                   type="button"
-                  className={`${styles.modeBtn} ${
-                    announcement.mode === 'course' ? styles['modeBtn--active'] : ''
-                  }`}
+                  className={`${styles.modeBtn} ${announcement.mode === 'course' ? styles['modeBtn--active'] : ''
+                    }`}
                   onClick={() => setAnnouncement((prev) => ({ ...prev, mode: 'course' }))}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
@@ -417,9 +415,8 @@ export default function AdminCoursesPage() {
                 </button>
                 <button
                   type="button"
-                  className={`${styles.modeBtn} ${
-                    announcement.mode === 'custom' ? styles['modeBtn--active'] : ''
-                  }`}
+                  className={`${styles.modeBtn} ${announcement.mode === 'custom' ? styles['modeBtn--active'] : ''
+                    }`}
                   onClick={() => setAnnouncement((prev) => ({ ...prev, mode: 'custom' }))}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
@@ -627,6 +624,16 @@ export default function AdminCoursesPage() {
                   <span className={styles.metaLabel}>المراحل الدراسية:</span>
                   <strong className={styles.metaVal}>{course.roadmap?.length || 0} مراحل</strong>
                 </div>
+                <div className={styles.metaCol}>
+                  <span className={styles.metaLabel}>مدرب المسار:</span>
+                  {course.assignedInstructors?.length > 0 ? (
+                    <strong className={styles.metaVal}>
+                      {course.assignedInstructors.map((i) => i.fullName).join('، ')}
+                    </strong>
+                  ) : (
+                    <span className={styles.metaLabel}>لم يُعيَّن مدرب بعد</span>
+                  )}
+                </div>
               </div>
 
               {/* Actions Button Grid */}
@@ -766,9 +773,8 @@ export default function AdminCoursesPage() {
                   PRICING & LIMITED-TIME OFFER CONTROLS
                   ======================================================== */}
               <div
-                className={`${styles.pricingEditorCard} ${
-                  courseFormData.hasOffer ? styles.offerActiveGlow : ''
-                }`}
+                className={`${styles.pricingEditorCard} ${courseFormData.hasOffer ? styles.offerActiveGlow : ''
+                  }`}
               >
                 <div className={styles.pricingEditorHeader}>
                   <h4 className={styles.pricingEditorTitle}>
@@ -837,7 +843,7 @@ export default function AdminCoursesPage() {
                             {Math.round(
                               ((courseFormData.price - courseFormData.offerPrice) /
                                 courseFormData.price) *
-                                100
+                              100
                             )}
                             %)
                           </span>
@@ -855,7 +861,7 @@ export default function AdminCoursesPage() {
                           onChange={(e) =>
                             setCourseFormData({ ...courseFormData, offerBadge: e.target.value })
                           }
-                          placeholder="مثال: خصم الحجز المبكر — وفر 1000 ج.م"
+                          placeholder="مثال: خصم الحجز المبكر -وفر 1000 ج.م"
                         />
                       </div>
 

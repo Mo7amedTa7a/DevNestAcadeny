@@ -5,8 +5,10 @@ const { SUBMISSION_STATUS } = require('../../utils/constants');
 const GITHUB_REPO_REGEX = /^https:\/\/(www\.)?github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+(\/.*)?$/;
 const GOOGLE_DRIVE_REGEX = /^https:\/\/(drive|docs)\.google\.com\/(drive|document|file|folderview|open)\?.*|^https:\/\/(drive|docs)\.google\.com\/(drive\/folders|file\/d|document\/d)\/[a-zA-Z0-9_-]+.*$/;
 
+const objectIdSchema = z.string().trim().regex(/^[0-9a-fA-F]{24}$/, 'المعرف غير صالح');
+
 const createTaskSchema = z.object({
-  courseId: z.string().trim().min(1, 'معرف الكورس مطلوب'),
+  courseId: objectIdSchema,
   title: z.string().trim().min(3, 'عنوان المهمة لا يقل عن 3 أحرف').max(200),
   moduleNumber: z.number().int().min(1, 'رقم الوحدة غير صالح'),
   moduleTitle: z.string().trim().optional().default(''),
@@ -39,16 +41,19 @@ const submitTaskSchema = z.object({
 });
 
 const gradeSubmissionSchema = z.object({
-  score: z.number().min(0, 'الدرجة لا يمكن أن تكون سالبة'),
+  score: z.number().min(0, 'الدرجة لا يمكن أن تكون سالبة').max(1000, 'الدرجة تتجاوز الحد الأقصى'),
   feedback: z.string().trim().min(3, 'ملاحظات المراجعة مطلوبة للمساعدة في التطور').max(3000),
   status: z.enum([SUBMISSION_STATUS.REVIEWED, SUBMISSION_STATUS.NEEDS_REVISION]),
 });
+
+const taskIdParamSchema = z.object({ id: objectIdSchema });
 
 module.exports = {
   createTaskSchema,
   updateTaskSchema,
   submitTaskSchema,
   gradeSubmissionSchema,
+  taskIdParamSchema,
   GITHUB_REPO_REGEX,
   GOOGLE_DRIVE_REGEX,
 };

@@ -1,7 +1,7 @@
 import styles from './Skeleton.module.css';
 
 /**
- * DevNest Academy — Skeleton loader primitive.
+ * DevNest Academy -Skeleton loader primitive.
  * Animated placeholder blocks (NOT spinning spinners) for loading states.
  *
  * @param {'text'|'title'|'avatar'|'card'|'button'} variant

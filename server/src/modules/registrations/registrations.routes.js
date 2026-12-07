@@ -19,7 +19,7 @@ const registrationLimiter = rateLimit({
   },
 });
 
-// POST /api/registrations — Public submission
+// POST /api/registrations -Public submission
 router.post(
   '/',
   registrationLimiter,

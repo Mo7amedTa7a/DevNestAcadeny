@@ -1,5 +1,5 @@
 /* ============================================================
-   StatCard — Styles
+   StatCard -Styles
    ============================================================ */
 
 .card {
@@ -80,9 +80,11 @@
   .card {
     padding: var(--space-3) !important;
   }
+
   .value {
     font-size: 1.5rem;
   }
+
   .subtitle {
     font-size: 10px;
     line-height: 1.3;

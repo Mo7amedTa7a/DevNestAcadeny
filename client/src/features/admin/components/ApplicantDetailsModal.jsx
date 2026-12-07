@@ -159,13 +159,13 @@ export default function ApplicantDetailsModal({
 
   const formattedDate = applicant.createdAt
     ? new Date(applicant.createdAt).toLocaleDateString('ar-EG', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
     : 'غير متوفر';
 
   const expInfo = EXPERIENCE_META[applicant.experienceLevel] || EXPERIENCE_META.beginner;
@@ -188,7 +188,7 @@ export default function ApplicantDetailsModal({
             <div className={styles.profileMeta}>
               <h3 className={styles.applicantName}>{applicant.fullName}</h3>
               <span className={styles.courseBadge}>
-                {courseTitle} — {cohortName}
+                {courseTitle} -{cohortName}
               </span>
             </div>
           </div>

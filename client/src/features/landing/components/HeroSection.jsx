@@ -1,40 +1,39 @@
 import {
   Megaphone,
+  Star,
   Layout,
   Server,
   Globe,
   Bot,
   BarChart3,
   CheckSquare,
-  ArrowLeft,
-  ChevronDown,
-  Code2,
+  Compass,
 } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { PillCTA } from '@/components/ui';
 import styles from './HeroSection.module.css';
 
 /**
- * Clean, modern Hero Section with official announcement banner for Front-End Bootcamp launch.
- * Uses high-end Lucide React icons instead of emojis.
+ * Clean, Route-Inspired Minimal Hero Section:
+ * - Compact admin-controlled announcement pill
+ * - 5-star eyebrow badge
+ * - Concise high-impact headline & 1-line subtitle
+ * - Dual signature Pill CTAs
+ * - Faint architectural DEVNEST watermark + Track Availability Strip
  */
 export default function HeroSection({
   announcement,
-  courses = [],
   onOpenRegistration,
   onOpenCourseRegistration,
-  isRegistrationOpen,
-  cohortName,
 }) {
   const tracksList = [
-    { label: 'Front-End (متاح للتسجيل)', icon: <Layout size={14} />, isOpen: true },
-    { label: 'Back-End (يبدأ قريباً)', icon: <Server size={14} />, isOpen: false },
-    { label: 'Full-Stack (يبدأ قريباً)', icon: <Globe size={14} />, isOpen: false },
-    { label: 'AI & ML (يبدأ قريباً)', icon: <Bot size={14} />, isOpen: false },
-    { label: 'Data Analysis (يبدأ قريباً)', icon: <BarChart3 size={14} />, isOpen: false },
-    { label: 'Software Testing (يبدأ قريباً)', icon: <CheckSquare size={14} />, isOpen: false },
+    { label: 'Front-End • متاح الآن', icon: <Layout size={14} />, isOpen: true },
+    { label: 'Back-End', icon: <Server size={14} />, isOpen: false },
+    { label: 'Full-Stack', icon: <Globe size={14} />, isOpen: false },
+    { label: 'AI & ML', icon: <Bot size={14} />, isOpen: false },
+    { label: 'Data Analysis', icon: <BarChart3 size={14} />, isOpen: false },
+    { label: 'QA Testing', icon: <CheckSquare size={14} />, isOpen: false },
   ];
 
-  // Dynamic announcement display control
   const showAnnouncement = announcement ? announcement.isEnabled !== false : true;
 
   const handleAnnouncementClick = () => {
@@ -60,70 +59,84 @@ export default function HeroSection({
   };
 
   return (
-    <section className={styles.hero}>
-      {/* Subtle ambient lighting */}
+    <section id="top" className={styles.hero}>
+      {/* Ambient Radial Lighting & Subtle Architectural Watermark */}
       <div className={styles.ambientGlow} aria-hidden="true" />
+      <div className={styles.gridBackdrop} aria-hidden="true" />
+      <div className={styles.watermarkLayer} aria-hidden="true">
+        <span className={styles.watermarkWord}>DEVNEST</span>
+      </div>
 
       <div className={styles.container}>
-        {/* Prominent Official Announcement Banner (Controlled from Admin) */}
+        {/* Compact 1-Line Official Announcement Pill */}
         {showAnnouncement && (
-          <div className={styles.officialAnnouncement}>
+          <div className={`${styles.officialAnnouncement} heroEnter`}>
             <div className={styles.announcementBadge}>
               <span className={styles.pulseDot} aria-hidden="true" />
-              <Megaphone size={14} className={styles.announcementIcon} />
-              <span>{announcement?.badge || 'إعلان هام ورسمي'}</span>
+              <Megaphone size={13} />
+              <span>{announcement?.badge || 'الدفعة الأولى 2026'}</span>
             </div>
 
-            <div className={styles.announcementContent}>
-              <p className={styles.announcementTitle}>
-                {announcement?.title || (
-                  <>
-                    الانطلاقة الرسمية لعام 2026 تبدأ حصرياً بـ{' '}
-                    <strong className={styles.highlightText}>
-                      معسكر تطوير الواجهات الأمامية (Front-End Bootcamp)
-                    </strong>
-                  </>
-                )}
-              </p>
-              <p className={styles.announcementDetails}>
-                {announcement?.details || (
-                  <>
-                    تدريب عملي مكثف لمدة 4 أشهر على خماسية الواجهات (HTML, CSS, Bootstrap, JavaScript, React) مع مراجعات كود فردية 1:1.
-                    <span className={styles.subNote}> [باقي المسارات قيد الإعداد وتبدأ تباعاً، ويمكنك استعراض مناهجها بالأسفل]</span>
-                  </>
-                )}
-              </p>
-            </div>
+            <p className={styles.announcementTitle}>
+              {announcement?.title || (
+                <>
+                  التسجيل مفتوح الآن في{' '}
+                  <strong className={styles.highlightText}>
+                    معسكر تطوير الواجهات الأمامية (Front-End)
+                  </strong>
+                </>
+              )}
+            </p>
 
-            <Button
+            <PillCTA
               variant="primary"
               size="sm"
               onClick={handleAnnouncementClick}
               className={styles.announcementCta}
             >
-              <span>{announcement?.buttonText?.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim() || 'سجّل مقعدك الآن'}</span>
-              <ArrowLeft size={14} />
-            </Button>
+              {announcement?.buttonText?.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim() ||
+                'سجّل مقعدك'}
+            </PillCTA>
           </div>
         )}
 
-        {/* Hero Main Headline */}
-        <h1 className={styles.title}>
-          اصنع مستقبلك كمهندس برمجيات محترف
-          <span className={styles.titleHighlight}>
-            بمعسكرات عملية تركز على متطلبات سوق العمل
-          </span>
+        {/* Concise Starred Eyebrow */}
+        <div className={`${styles.eyebrowRow} heroEnter heroEnterDelay1`}>
+          <div className={styles.starsGroup} aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((starIdx) => (
+              <Star key={starIdx} size={14} className={styles.starIcon} fill="currentColor" />
+            ))}
+          </div>
+          <span className={styles.eyebrowText}>تدريب عملي ومراجعات كود فردية 1:1</span>
+        </div>
+
+        {/* High-Impact Punchy Headline */}
+        <h1 className={`${styles.title} heroEnter heroEnterDelay2`}>
+          من أول سطر كود
+          <span className={styles.titleAccent}> للاحتراف في سوق العمل</span>
         </h1>
 
-        {/* Concise, comfortable subtitle */}
-        <p className={styles.subtitle}>
-          أكاديمية برمجية هندسية متكاملة خالية من الحشو النظري؛ نركز 100% على التطبيق العملي،
-          مراجعات الكود الفردية (1:1)، وبناء مشاريع واقعية تؤهلك للتوظيف والمنافسة في كبرى الشركات.
+        {/* Ultra-Clean 1-Line Subtitle */}
+        <p className={`${styles.subtitle} heroEnter heroEnterDelay3`}>
+          معسكرات برمجية تطبيقية بدون حشو نظري - مشاريع حقيقية ومراجعة كود سطر بسطر.
         </p>
 
-        {/* Specialization Tracks Status Pills */}
-        <div className={styles.tracksPillsWrapper}>
-          <span className={styles.tracksPillsLabel}>حالة المسارات:</span>
+        {/* Dual Pill CTA Row */}
+        <div className={`${styles.actions} heroEnter heroEnterDelay4`}>
+          <PillCTA variant="primary" size="lg" onClick={onOpenRegistration}>
+            سجل في معسكر Front-End
+          </PillCTA>
+
+          <a href="#tracks" className={styles.secondaryPillLink}>
+            <span className={styles.secondaryDisc}>
+              <Compass size={18} />
+            </span>
+            <span>استكشف المسارات</span>
+          </a>
+        </div>
+
+        {/* Clean Compact Track Availability Strip */}
+        <div className={`${styles.tracksStatusStrip} heroEnter heroEnterDelay5`}>
           <div className={styles.tracksPills}>
             {tracksList.map((track, idx) => (
               <a
@@ -131,72 +144,11 @@ export default function HeroSection({
                 href="#tracks"
                 className={`${styles.trackPill} ${track.isOpen ? styles['trackPill--open'] : ''}`}
               >
-                <span className={styles.trackIcon}>{track.icon}</span>
+                <span className={styles.trackPillIcon}>{track.icon}</span>
                 <span>{track.label}</span>
+                {!track.isOpen && <span className={styles.soonChip}>قريباً</span>}
               </a>
             ))}
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className={styles.actions}>
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={onOpenRegistration}
-            className={styles.ctaPrimary}
-          >
-            <span>سجل الآن في معسكر Front-End (الدفعة الأولى)</span>
-            <ArrowLeft size={18} />
-          </Button>
-          <a href="#tracks" className={styles.secondaryAnchor}>
-            <Button variant="secondary" size="lg" className={styles.ctaSecondary}>
-              <span>استكشف تفاصيل ومناهج المسارات</span>
-              <ChevronDown size={18} />
-            </Button>
-          </a>
-        </div>
-
-        {/* Core Value Pillars / Trust Stats Strip */}
-        <div className={styles.trustGrid}>
-          <div className={styles.trustCard}>
-            <div className={styles.trustIcon}>
-              <Layout size={20} />
-            </div>
-            <div className={styles.trustText}>
-              <strong>الفرونت إند: 4 أشهر</strong>
-              <span>HTML, CSS, Bootstrap, JS, React</span>
-            </div>
-          </div>
-
-          <div className={styles.trustCard}>
-            <div className={styles.trustIcon}>
-              <Server size={20} />
-            </div>
-            <div className={styles.trustText}>
-              <strong>الباك إند: 3 أشهر</strong>
-              <span>Node.js, Express, Databases & APIs</span>
-            </div>
-          </div>
-
-          <div className={styles.trustCard}>
-            <div className={styles.trustIcon}>
-              <Globe size={20} />
-            </div>
-            <div className={styles.trustText}>
-              <strong>الفول ستاك: 7 أشهر</strong>
-              <span>هندسة الويب الشاملة MERN المتكاملة</span>
-            </div>
-          </div>
-
-          <div className={styles.trustCard}>
-            <div className={styles.trustIcon}>
-              <Code2 size={20} />
-            </div>
-            <div className={styles.trustText}>
-              <strong>مراجعات كود 1:1</strong>
-              <span>متابعة فردية سطر بسطر على كل مشروع</span>
-            </div>
           </div>
         </div>
       </div>

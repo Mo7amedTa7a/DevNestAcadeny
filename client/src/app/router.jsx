@@ -23,6 +23,16 @@ const AdminTasksPage = lazy(() => import('@/features/admin/pages/AdminTasksPage'
 const AdminExamsPage = lazy(() => import('@/features/admin/pages/AdminExamsPage'));
 const AdminStudentsPage = lazy(() => import('@/features/admin/pages/AdminStudentsPage'));
 const AdminCoursesPage = lazy(() => import('@/features/admin/pages/AdminCoursesPage'));
+const AdminInstructorsPage = lazy(() => import('@/features/admin/pages/AdminInstructorsPage'));
+
+// Instructor routes (lazy loaded)
+const InstructorRoute = lazy(() => import('@/features/instructor/components/InstructorRoute'));
+const InstructorLayout = lazy(() => import('@/features/instructor/components/InstructorLayout'));
+const InstructorOverviewPage = lazy(() => import('@/features/instructor/pages/InstructorOverviewPage'));
+const InstructorStudentsPage = lazy(() => import('@/features/instructor/pages/InstructorStudentsPage'));
+const InstructorLessonsPage = lazy(() => import('@/features/instructor/pages/InstructorLessonsPage'));
+const InstructorTasksPage = lazy(() => import('@/features/instructor/pages/InstructorTasksPage'));
+const InstructorExamsPage = lazy(() => import('@/features/instructor/pages/InstructorExamsPage'));
 
 // Student routes (lazy loaded)
 const StudentRoute = lazy(() => import('@/features/student/components/StudentRoute'));
@@ -65,11 +75,28 @@ export default function AppRouter() {
         >
           <Route index element={<AdminOverviewPage />} />
           <Route path="courses" element={<AdminCoursesPage />} />
+          <Route path="instructors" element={<AdminInstructorsPage />} />
           <Route path="applicants" element={<AdminApplicantsPage />} />
           <Route path="lessons" element={<AdminLessonsPage />} />
           <Route path="tasks" element={<AdminTasksPage />} />
           <Route path="exams" element={<AdminExamsPage />} />
           <Route path="students" element={<AdminStudentsPage />} />
+        </Route>
+
+        {/* Dedicated Track-Scoped Instructor Portal */}
+        <Route
+          path="/instructor"
+          element={
+            <InstructorRoute>
+              <InstructorLayout />
+            </InstructorRoute>
+          }
+        >
+          <Route index element={<InstructorOverviewPage />} />
+          <Route path="students" element={<InstructorStudentsPage />} />
+          <Route path="lessons" element={<InstructorLessonsPage />} />
+          <Route path="tasks" element={<InstructorTasksPage />} />
+          <Route path="exams" element={<InstructorExamsPage />} />
         </Route>
 
         {/* Standalone Student Exam Room (Immersive Fullscreen Lockdown) */}
@@ -99,7 +126,7 @@ export default function AppRouter() {
           <Route path="leaderboard" element={<StudentLeaderboardPage />} />
         </Route>
 
-        {/* Fallback — redirect to Landing */}
+        {/* Fallback -redirect to Landing */}
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </Suspense>

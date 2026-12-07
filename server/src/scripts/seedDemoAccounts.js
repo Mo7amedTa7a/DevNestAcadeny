@@ -47,6 +47,23 @@ async function seedDemoAccounts() {
     { upsert: true, returnDocument: 'after' }
   );
 
+  // 2b. Ensure Track Instructor for Front-End Bootcamp
+  const instructorHash = await User.hashPassword('Instructor@123');
+  await User.findOneAndUpdate(
+    { email: 'instructor@devnest.academy' },
+    {
+      fullName: 'م. كريم أشرف (مدرب الفرونت إند)',
+      email: 'instructor@devnest.academy',
+      instructorCode: 'DN-INS-26-001',
+      specialty: 'Senior Front-End Engineer',
+      assignedCourses: [course._id],
+      passwordHash: instructorHash,
+      role: 'instructor',
+      isActive: true,
+    },
+    { upsert: true, returnDocument: 'after' }
+  );
+
   // 3. Ensure Active Cohort Enrollment
   await Enrollment.findOneAndUpdate(
     { studentId: student._id, courseId: course._id },

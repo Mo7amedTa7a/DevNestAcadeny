@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import styles from './Button.module.css';
 
 /**
- * DevNest Academy — Button primitive.
+ * DevNest Academy -Button primitive.
  *
  * @param {'primary'|'secondary'|'danger'|'ghost'} variant
  * @param {'sm'|'md'|'lg'} size
@@ -43,7 +43,11 @@ export default function Button({
       {...rest}
     >
       {loading && <span className={styles.spinner} aria-hidden="true" />}
-      <span className={loading ? styles['btn__text--hidden'] : ''}>{children}</span>
+      <span
+        className={`${styles.btnContent} ${loading ? styles['btn__text--hidden'] : ''}`}
+      >
+        {children}
+      </span>
     </button>
   );
 }

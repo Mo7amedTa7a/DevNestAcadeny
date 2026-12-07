@@ -63,10 +63,20 @@ export const deleteLesson = async (id) => {
   return data;
 };
 
-// Students
-export const getStudents = async () => {
-  const { data } = await api.get('/admin/students');
+// Students (Full 360 Management)
+export const getStudents = async (params = {}) => {
+  const { data } = await api.get('/admin/students', { params });
   return data.data.students;
+};
+
+export const getStudentDetails = async (id) => {
+  const { data } = await api.get(`/admin/students/${id}`);
+  return data.data;
+};
+
+export const updateStudentAdmin = async (id, payload) => {
+  const { data } = await api.patch(`/admin/students/${id}`, payload);
+  return data.data;
 };
 
 export const resetStudentSession = async (id) => {
@@ -77,6 +87,42 @@ export const resetStudentSession = async (id) => {
 export const toggleStudentActive = async (id) => {
   const { data } = await api.patch(`/admin/students/${id}/toggle-active`);
   return data.data.student;
+};
+
+// Instructors Management (Admin-Created & Track-Scoped)
+export const getInstructors = async () => {
+  const { data } = await api.get('/admin/instructors');
+  return data.data.instructors;
+};
+
+export const createInstructor = async (payload) => {
+  const { data } = await api.post('/admin/instructors', payload);
+  return data.data;
+};
+
+export const updateInstructor = async (id, payload) => {
+  const { data } = await api.patch(`/admin/instructors/${id}`, payload);
+  return data.data.instructor;
+};
+
+export const resetInstructorPassword = async (id, payload = {}) => {
+  const { data } = await api.patch(`/admin/instructors/${id}/reset-password`, payload);
+  return data.data;
+};
+
+export const resetInstructorSession = async (id) => {
+  const { data } = await api.patch(`/admin/instructors/${id}/reset-session`);
+  return data;
+};
+
+export const toggleInstructorActive = async (id) => {
+  const { data } = await api.patch(`/admin/instructors/${id}/toggle-active`);
+  return data.data.instructor;
+};
+
+export const deleteInstructor = async (id) => {
+  const { data } = await api.delete(`/admin/instructors/${id}`);
+  return data;
 };
 
 // Announcement Settings

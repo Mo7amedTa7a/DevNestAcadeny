@@ -1,5 +1,5 @@
 /* ============================================================
-   StudentLessonPlayerPage — Styles
+   StudentLessonPlayerPage -Styles
    ============================================================ */
 
 .page {
@@ -319,6 +319,7 @@
     align-items: stretch;
     gap: var(--space-3);
   }
+
   .completeBtn {
     width: 100%;
     min-height: 44px;
@@ -326,14 +327,17 @@
     align-items: center;
     justify-content: center;
   }
+
   .lessonTitle {
     font-size: clamp(1.15rem, 4.5vw, 1.45rem);
   }
+
   .tabHeaders {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: var(--space-1);
   }
+
   .tabBtn {
     min-height: 40px;
     white-space: nowrap;

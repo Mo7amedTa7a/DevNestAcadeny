@@ -1,5 +1,5 @@
 /* ============================================================
-   Button — Design System Primitive
+   Button -Design System Primitive
    ============================================================ */
 
 .btn {
@@ -91,6 +91,13 @@
 /* ----- Loading ----- */
 .btn--loading {
   position: relative;
+}
+
+.btnContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
 }
 
 .btn__text--hidden {

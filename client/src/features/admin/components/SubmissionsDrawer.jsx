@@ -5,7 +5,13 @@ import { getTaskSubmissions, gradeStudentSubmission } from '../api/tasksAdmin.ap
 import { useToast } from '@/components/ui/Toast';
 import styles from './SubmissionsDrawer.module.css';
 
-export default function SubmissionsDrawer({ isOpen, onClose, taskId }) {
+export default function SubmissionsDrawer({
+  isOpen,
+  onClose,
+  taskId,
+  fetchFn = getTaskSubmissions,
+  gradeFn = gradeStudentSubmission,
+}) {
   const { addToast } = useToast();
 
   const [loading, setLoading] = useState(false);
@@ -22,7 +28,7 @@ export default function SubmissionsDrawer({ isOpen, onClose, taskId }) {
     if (!taskId) return;
     setLoading(true);
     try {
-      const data = await getTaskSubmissions(taskId);
+      const data = await fetchFn(taskId);
       setTaskData(data.task);
       setSubmissions(data.submissions || []);
     } catch (err) {
@@ -69,7 +75,7 @@ export default function SubmissionsDrawer({ isOpen, onClose, taskId }) {
 
     setIsSaving(true);
     try {
-      const updated = await gradeStudentSubmission(submissionId, {
+      const updated = await gradeFn(submissionId, {
         score: Number(score),
         feedback: feedback.trim(),
         status,

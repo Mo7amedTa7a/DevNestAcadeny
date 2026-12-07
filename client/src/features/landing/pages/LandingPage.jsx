@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import SEO from '@/components/seo/SEO';
 import Navbar from '../components/Navbar';
 import HeroSection from '../components/HeroSection';
+import TechMarqueeSection from '../components/TechMarqueeSection';
 import TracksSection from '../components/TracksSection';
 import ValuePropSection from '../components/ValuePropSection';
 import RoadmapSection from '../components/RoadmapSection';
@@ -49,7 +50,7 @@ export default function LandingPage() {
       .then((data) => {
         setAnnouncement(data);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Check URL route for specific course
@@ -61,7 +62,7 @@ export default function LandingPage() {
         .then((c) => {
           setSelectedCourse(c);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [location.pathname]);
 
@@ -125,7 +126,7 @@ export default function LandingPage() {
   return (
     <>
       <SEO
-        title="DevNest Academy — معسكرات هندسة البرمجيات والذكاء الاصطناعي لسوق العمل"
+        title="DevNest Academy -معسكرات هندسة البرمجيات والذكاء الاصطناعي لسوق العمل"
         description="معسكرات تدريبية متخصصة خالية من الحشو النظري في: الواجهات الأمامية، الأنظمة الخلفية، الويب الشامل، الذكاء الاصطناعي، تحليل البيانات، واختبار البرمجيات مع مراجعات كود فردية 1:1."
         canonicalUrl="https://devnest.academy"
         schemas={schemas}
@@ -152,6 +153,9 @@ export default function LandingPage() {
           isRegistrationOpen={isRegistrationOpen}
           cohortName={selectedCourse?.cohortName}
         />
+
+        {/* Opposing Dual-Row Engineering Stack Marquee */}
+        <TechMarqueeSection />
 
         {/* Tracks Section (All 6 Specializations) */}
         <TracksSection

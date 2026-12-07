@@ -35,9 +35,39 @@ const userSchema = new mongoose.Schema(
     studentCode: {
       type: String,
       unique: true,
-      sparse: true, // Allows null for admin users
+      sparse: true, // Allows null for admin and instructor users
       uppercase: true,
       trim: true,
+    },
+    instructorCode: {
+      type: String,
+      unique: true,
+      sparse: true, // e.g. DN-INS-26-001
+      uppercase: true,
+      trim: true,
+    },
+    assignedCourses: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Course',
+      },
+    ],
+    specialty: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Specialty cannot exceed 120 characters'],
+      default: '',
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Bio cannot exceed 500 characters'],
+      default: '',
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
     activeSessionId: {
       type: String,
@@ -61,6 +91,9 @@ const userSchema = new mongoose.Schema(
     },
   }
 );
+
+userSchema.index({ role: 1, isActive: 1 });
+userSchema.index({ assignedCourses: 1 });
 
 // ----- Instance Methods -----
 

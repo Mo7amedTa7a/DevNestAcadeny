@@ -11,7 +11,7 @@ import { Helmet } from 'react-helmet-async';
  * - Fully resolves relative image/page URLs to absolute URLs required by social scrapers (Facebook, WhatsApp, LinkedIn, X).
  */
 export default function SEO({
-  title = 'DevNest Academy — أكاديمية تعليم وتطوير الويب الحديث',
+  title = 'DevNest Academy -أكاديمية تعليم وتطوير الويب الحديث',
   description = 'معسكر تدريبي مكثف لإعداد مهندسي واجهات أمامية محترفين (Front-End Developers) لسوق العمل الحقيقي مع مشاريع عملية وتوجيه أسبوعي مباشر.',
   canonicalUrl = 'https://devnest.academy',
   ogImage = '/logo.png',

@@ -11,6 +11,8 @@ export default function ExamBuilderModal({
   assessment,
   courseId,
   onSuccess,
+  createFn = createAdminAssessment,
+  updateFn = updateAdminAssessment,
 }) {
   const { addToast } = useToast();
 
@@ -170,10 +172,10 @@ export default function ExamBuilderModal({
     setIsSubmitting(true);
     try {
       if (assessment) {
-        await updateAdminAssessment(assessment._id, payload);
+        await updateFn(assessment._id, payload);
         addToast({ type: 'success', message: 'تم تحديث الاختبار بنجاح' });
       } else {
-        await createAdminAssessment(payload);
+        await createFn(payload);
         addToast({ type: 'success', message: 'تم إنشاء الاختبار بنجاح' });
       }
       onSuccess?.();

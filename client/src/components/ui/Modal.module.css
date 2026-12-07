@@ -1,5 +1,5 @@
 /* ============================================================
-   Modal — Design System Primitive
+   Modal -Design System Primitive
    ============================================================ */
 
 .backdrop {
@@ -96,16 +96,20 @@
   .backdrop {
     padding: var(--space-2);
   }
+
   .modal {
     max-height: 92vh;
     border-radius: var(--radius-lg);
   }
+
   .header {
     padding: var(--space-3) var(--space-4);
   }
+
   .title {
     font-size: var(--text-base);
   }
+
   .body {
     padding: var(--space-4);
   }
@@ -113,8 +117,13 @@
 
 /* ----- Animations ----- */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
@@ -122,6 +131,7 @@
     opacity: 0;
     transform: translateY(12px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);

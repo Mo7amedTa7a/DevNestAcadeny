@@ -8,14 +8,13 @@ import {
   Send,
   ArrowRight,
   ArrowLeft,
+  ArrowUpLeft,
   Copy,
   Check,
   PhoneCall,
-  Calendar,
   Layers,
   Award,
   Zap,
-  HelpCircle,
   Lock,
   Share2,
   X,
@@ -27,38 +26,59 @@ import {
   ChevronDown,
   Compass,
   ArrowUp,
+  Sun,
+  Moon,
 } from 'lucide-react';
-import { Logo, Button } from '@/components/ui';
+import { Logo, PillCTA, Skeleton, CourseVisualBanner } from '@/components/ui';
+import { useTheme } from '@/app/ThemeContext';
 import SEO from '@/components/seo/SEO';
 import { useToast } from '@/components/ui/Toast';
 import { getCourses, getCourseBySlug } from '@/features/landing/api/courses.api';
 import { submitRegistration } from '../api/registration.api';
+import { splitBidiTitle } from '@/lib/helpers';
 import academyLogo from '@/assets/logoo.png';
 import styles from './RegisterPage.module.css';
 
 const TRACK_TECH_STACK = {
   'frontend-development': ['HTML5', 'CSS3', 'Bootstrap 5', 'JavaScript ES6+', 'React'],
   'backend-development': ['Node.js', 'Express', 'MongoDB', 'PostgreSQL', 'Docker'],
-  'fullstack-development': ['HTML/CSS/Bootstrap', 'React', 'Node.js', 'Express', 'MongoDB'],
-  'ai-machine-learning': ['Python', 'PyTorch', 'Machine Learning', 'LLMs', 'Prompt Engineering'],
+  'fullstack-development': ['HTML/CSS/BS', 'React', 'Node.js', 'Express', 'MongoDB'],
+  'ai-machine-learning': ['Python', 'PyTorch', 'Machine Learning', 'LLMs', 'NLP'],
   'data-analysis': ['Advanced SQL', 'Python Pandas', 'Power BI', 'Data Modeling'],
-  'software-testing-qa': ['Manual Testing', 'Cypress', 'Playwright', 'Postman API', 'Jira'],
+  'software-testing-qa': ['Manual QA', 'Cypress', 'Playwright', 'Postman API', 'Jira'],
+};
+
+const TRACK_VISUAL_LABEL = {
+  'frontend-development': 'FRONT-END TRACK',
+  'backend-development': 'BACK-END TRACK',
+  'fullstack-development': 'FULL-STACK MERN',
+  'ai-machine-learning': 'AI & ML LABS',
+  'data-analysis': 'DATA & BI SUITE',
+  'software-testing-qa': 'QA AUTOMATION',
+};
+
+const TRACK_SELECT_LABEL = {
+  'frontend-development': 'Front-End — تطوير الواجهات الأمامية',
+  'backend-development': 'Back-End — تطوير الأنظمة الخلفية',
+  'fullstack-development': 'Full-Stack — تطوير الويب المتكامل',
+  'ai-machine-learning': 'AI & ML — الذكاء الاصطناعي',
+  'data-analysis': 'Data Analysis — تحليل البيانات',
+  'software-testing-qa': 'QA Testing — اختبار الجودة',
 };
 
 export default function RegisterPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { addToast } = useToast();
+  const { theme, toggleTheme } = useTheme();
 
   const [courses, setCourses] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Social share states
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [copiedShareUrl, setCopiedShareUrl] = useState(false);
 
-  // Form states
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -75,7 +95,6 @@ export default function RegisterPage() {
   const [successInfo, setSuccessInfo] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Fetch courses on mount
   useEffect(() => {
     let isMounted = true;
     const fetchCoursesList = async () => {
@@ -87,7 +106,6 @@ export default function RegisterPage() {
         setCourses(coursesList);
 
         if (coursesList.length > 0) {
-          // If slug in URL, match it; otherwise find open track or first
           let matched = null;
           if (slug) {
             matched = coursesList.find((c) => c.slug === slug.toLowerCase());
@@ -104,7 +122,7 @@ export default function RegisterPage() {
               try {
                 const fullDetails = await getCourseBySlug(matched.slug);
                 if (fullDetails) matched = { ...matched, ...fullDetails };
-              } catch (e) {}
+              } catch { }
             }
             setSelectedCourse(matched);
           }
@@ -123,7 +141,6 @@ export default function RegisterPage() {
     };
   }, [slug]);
 
-  // Handle changing track from dropdown
   const handleCourseChange = async (courseId) => {
     let course = courses.find((c) => c._id === courseId);
     if (course) {
@@ -131,7 +148,7 @@ export default function RegisterPage() {
         try {
           const fullDetails = await getCourseBySlug(course.slug);
           if (fullDetails) course = { ...course, ...fullDetails };
-        } catch (e) {}
+        } catch { }
       }
       setSelectedCourse(course);
       navigate(`/register/${course.slug}`, { replace: true });
@@ -234,14 +251,11 @@ export default function RegisterPage() {
   const discountPercent =
     hasOffer && originalPrice > 0 ? Math.round((savingsAmount / originalPrice) * 100) : 0;
 
-  // Features list
   const defaultFeatures = [
-    'تدريب تطبيقي مكثف يركز على متطلبات التوظيف الفعلية',
-    'مراجعة كود فردية 1:1 لكل مشروع مع مهندس برمجيات',
-    'بناء 5 مشاريع واقعية متكاملة ترفع كودها على GitHub',
-    'جلسات إرشاد ومتابعة أسبوعية مباشرة مع المدرب',
-    'شهادة إتمام معتمدة بكود تحقق رقمي رسمي',
-    'توجيه مهني وتجهيز للإنترفيوهات وملف الـ LinkedIn',
+    'تدريب عملي مكثف على متطلبات سوق العمل',
+    'مراجعة كود فردية 1:1 عبر GitHub لكل مشروع',
+    'بناء 5 مشاريع واقعية تضاف مباشرة للبورتفوليو',
+    'جلسات متابعة أسبوعية مباشرة + شهادة معتمدة',
   ];
   const featuresList =
     selectedCourse?.features && selectedCourse.features.length > 0
@@ -253,6 +267,7 @@ export default function RegisterPage() {
     : [];
 
   const modules = selectedCourse?.roadmap || [];
+  const isOpen = selectedCourse ? selectedCourse.isRegistrationOpen : true;
 
   const handleScrollToForm = () => {
     const el = document.getElementById('register-form-card');
@@ -270,13 +285,12 @@ export default function RegisterPage() {
 
   const whatsappConfirmUrl = successInfo
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-        `مرحباً فريق أكاديمية DevNest، قمت بحجز مقعدي في "${selectedCourse?.title}" باسم "${formData.fullName}"، كود التسجيل: (${successInfo.registrationId}). أود تأكيد الحجز وإتمام الخطوات التالية.`
-      )}`
+      `مرحباً فريق أكاديمية DevNest، قمت بحجز مقعدي في "${selectedCourse?.title}" باسم "${formData.fullName}"، كود التسجيل: (${successInfo.registrationId}). أود تأكيد الحجز وإتمام الخطوات التالية.`
+    )}`
     : '#';
 
   // Dynamic SEO and Social Share Data
   const isFrontEnd = selectedCourse?.slug === 'frontend-development';
-
   const shareUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/register/${selectedCourse?.slug || 'frontend-development'}`
@@ -289,11 +303,10 @@ export default function RegisterPage() {
   const shareTitle = pageTitle;
 
   const pageDescription = isFrontEnd
-    ? `احجز مقعدك في معسكر الـ Front-End الشامل لعام 2026 (HTML5, CSS3, Bootstrap 5, Modern JavaScript, React). تدريب عملي مكثف 4 أشهر مع مراجعات كود فردية 1:1، بناء 5 مشاريع واقعية، وشهادة معتمدة. ${
-        hasOffer
-          ? `عرض الحجز المبكر متاح الآن بـ ${displayPrice} ج.م بدلاً من ${originalPrice} ج.م (${selectedCourse?.offerBadge})!`
-          : `الاستثمار التدريبي: ${displayPrice} ج.م.`
-      }`
+    ? `احجز مقعدك في معسكر الـ Front-End الشامل لعام 2026 (HTML5, CSS3, Bootstrap 5, Modern JavaScript, React). تدريب عملي مكثف 4 أشهر مع مراجعات كود فردية 1:1، بناء 5 مشاريع واقعية، وشهادة معتمدة. ${hasOffer
+      ? `عرض الحجز المبكر متاح الآن بـ ${displayPrice} ج.م بدلاً من ${originalPrice} ج.م (${selectedCourse?.offerBadge})!`
+      : `الاستثمار التدريبي: ${displayPrice} ج.م.`
+    }`
     : `${selectedCourse?.shortDescription || 'احجز مقعدك في الدفعة الأولى لعام 2026'}. تدريب عملي مكثف ومراجعات كود فردية 1:1.`;
 
   const shareText = `${pageTitle}\n\n${pageDescription}\n\nسجل مقعدك مباشرة عبر الرابط:\n${shareUrl}`;
@@ -324,68 +337,54 @@ export default function RegisterPage() {
     setTimeout(() => setCopiedShareUrl(false), 2500);
   };
 
-  // Structured Data for SEO & Social Media
   const courseSchema = selectedCourse
     ? {
-        '@context': 'https://schema.org',
-        '@type': 'Course',
-        name: selectedCourse.title,
-        description: selectedCourse.shortDescription || selectedCourse.description,
-        provider: {
-          '@type': 'EducationalOrganization',
-          name: 'DevNest Academy',
-          url: 'https://devnest.academy',
-          logo: 'https://devnest.academy/logo.png',
-        },
-        educationalCredentialAwarded: 'شهادة اجتياز وتخرج معتمدة برقم تسلسلي وكود تحقق إلكتروني',
-        timeRequired: isFrontEnd ? 'P4M' : 'P3M',
-        courseCode: isFrontEnd ? 'DN-FE-2026' : `DN-${selectedCourse.slug}`,
-        inLanguage: 'ar',
-        teaches: techStack,
-        offers: {
-          '@type': 'Offer',
-          category: 'Paid',
-          price: displayPrice,
-          priceCurrency: selectedCourse.currency || 'EGP',
-          availability: selectedCourse.isRegistrationOpen
-            ? 'https://schema.org/InStock'
-            : 'https://schema.org/OutOfStock',
-          url: shareUrl,
-          priceValidUntil: selectedCourse.offerEndsAt || '2026-12-31',
-        },
-      }
+      '@context': 'https://schema.org',
+      '@type': 'Course',
+      name: selectedCourse.title,
+      description: selectedCourse.shortDescription || selectedCourse.description,
+      provider: {
+        '@type': 'EducationalOrganization',
+        name: 'DevNest Academy',
+        url: 'https://devnest.academy',
+        logo: 'https://devnest.academy/logo.png',
+      },
+      educationalCredentialAwarded: 'شهادة اجتياز وتخرج معتمدة برقم تسلسلي وكود تحقق إلكتروني',
+      timeRequired: isFrontEnd ? 'P4M' : 'P3M',
+      courseCode: isFrontEnd ? 'DN-FE-2026' : `DN-${selectedCourse.slug}`,
+      inLanguage: 'ar',
+      teaches: techStack,
+      offers: {
+        '@type': 'Offer',
+        category: 'Paid',
+        price: displayPrice,
+        priceCurrency: selectedCourse.currency || 'EGP',
+        availability: selectedCourse.isRegistrationOpen
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+        url: shareUrl,
+        priceValidUntil: selectedCourse.offerEndsAt || '2026-12-31',
+      },
+    }
     : null;
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'الرئيسية',
-        item: 'https://devnest.academy',
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'المسارات الهندسية',
-        item: 'https://devnest.academy/#tracks',
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: selectedCourse?.title || 'التسجيل في المعسكر',
-        item: shareUrl,
-      },
+      { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: 'https://devnest.academy' },
+      { '@type': 'ListItem', position: 2, name: 'المسارات الهندسية', item: 'https://devnest.academy/#tracks' },
+      { '@type': 'ListItem', position: 3, name: selectedCourse?.title || 'التسجيل في المعسكر', item: shareUrl },
     ],
   };
 
   const schemasList = [courseSchema, breadcrumbSchema].filter(Boolean);
+  const heroTitleParts = splitBidiTitle(selectedCourse?.title || 'معسكرات DevNest Academy');
+  const cardTitleParts = splitBidiTitle(selectedCourse?.title || '');
+  const visualTag = TRACK_VISUAL_LABEL[selectedCourse?.slug] || 'DEVNEST BOOTCAMP';
 
   return (
     <div className={styles.pageWrapper}>
-      {/* High-converting Open Graph SEO Meta */}
       <SEO
         title={pageTitle}
         description={pageDescription}
@@ -395,7 +394,11 @@ export default function RegisterPage() {
         schemas={schemasList}
       />
 
-      {/* Top Header */}
+      {/* Architectural Backdrop */}
+      <div className={styles.gridBackdrop} aria-hidden="true" />
+      <div className={styles.ambientGlow} aria-hidden="true" />
+
+      {/* Top Sticky Pill Header (Consistent with Home Navbar) */}
       <header className={styles.topHeader}>
         <div className={styles.headerContainer}>
           <Link to="/" className={styles.brandLink}>
@@ -403,15 +406,24 @@ export default function RegisterPage() {
           </Link>
 
           <div className={styles.headerActions}>
-            {/* Social Share Button in Header */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={styles.themeToggleBtn}
+              aria-label={theme === 'dark' ? 'التبديل للوضع النهاري' : 'التبديل للوضع الليلي'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+
             <button
               type="button"
               className={styles.shareHeaderBtn}
               onClick={handleShareClick}
               title="مشاركة رابط صفحة التسجيل"
+              aria-label="مشاركة رابط صفحة التسجيل"
             >
-              <Share2 size={14} />
-              <span>مشاركة الرابط</span>
+              <Share2 size={15} />
+              <span className={styles.headerBtnText}>مشاركة</span>
             </button>
 
             <a
@@ -419,57 +431,73 @@ export default function RegisterPage() {
               target="_blank"
               rel="noopener noreferrer"
               className={styles.whatsappHeaderBtn}
+              aria-label="استفسار واتساب"
+              title="استفسار واتساب"
             >
-              <PhoneCall size={14} />
-              <span>استفسار واتساب</span>
+              <PhoneCall size={15} />
+              <span className={styles.headerBtnText}>واتساب</span>
             </a>
+
             <Link to="/" className={styles.backHomeBtn}>
               <span>الرئيسية</span>
-              <ArrowLeft size={16} />
+              <ArrowLeft size={15} />
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Main Page Body */}
+      {/* Main Content */}
       <main className={styles.mainContent}>
-        {/* Hero Section of Registration Page */}
-        <div className={styles.pageHeroSection}>
+        {/* Minimal Route-Style Hero */}
+        <div className={`${styles.pageHeroSection} heroEnter`}>
+          <div className={styles.watermarkLayer} aria-hidden="true">
+            <span>DEVNEST</span>
+          </div>
+
           <div className={styles.heroTag}>
             <span className={styles.pulseDot} aria-hidden="true" />
-            <span>الانطلاقة الرسمية • الدفعة الأولى 2026</span>
+            <span>
+              {isOpen
+                ? `${selectedCourse?.cohortName || 'الدفعة الأولى 2026'} • التسجيل متاح`
+                : `${selectedCourse?.cohortName || 'الدفعة القادمة'} • يبدأ قريباً`}
+            </span>
           </div>
 
           <h1 className={styles.pageTitle}>
             احجز مقعدك في{' '}
             <span className={styles.highlightText}>
-              {selectedCourse?.title || 'معسكرات DevNest Academy'}
+              <span>{heroTitleParts.main}</span>
+              {heroTitleParts.paren && (
+                <>
+                  {' '}
+                  <bdi dir="ltr">{heroTitleParts.paren}</bdi>
+                </>
+              )}
             </span>
           </h1>
 
           <p className={styles.pageSubtitle}>
-            استثمارك الأفضل لبناء مسيرتك المهنية؛ تدريب مكثف يركز على التطبيق العملي وبناء المشاريع
-            مع مراجعات كود فردية سطر بسطر.
+            تدريب عملي 100% ومشاريع حقيقية تضاف لمعرض أعمالك مع مراجعات كود فردية 1:1.
           </p>
         </div>
 
-        {/* Success Screen OR Two-Column Registration Grid */}
+        {/* Success View OR Clean Two-Column Registration Stage */}
         {isSuccess ? (
-          <div className={styles.successWrapper}>
+          <div className={`${styles.successWrapper} noise-surface heroEnter`}>
             <div className={styles.successIconGlow}>
               <CheckCircle2 size={40} />
             </div>
 
             <h2 className={styles.successTitle}>تم استلام طلب تسجيلك بنجاح!</h2>
             <p className={styles.successSub}>
-              تهانينا <strong style={{ color: 'var(--color-text)' }}>{formData.fullName}</strong>،
-              تم إرسال طلب حجز مقعدك في {selectedCourse?.title}.
+              تهانينا <strong>{formData.fullName}</strong>، تم حجز طلبك في{' '}
+              <strong>{selectedCourse?.title}</strong>.
             </p>
 
-            {/* Application Summary Card */}
+            {/* Summary Card */}
             <div className={styles.applicationInfoCard}>
               <div className={styles.appInfoRow}>
-                <span className={styles.appInfoLabel}>المسار التدريبي:</span>
+                <span className={styles.appInfoLabel}>المسار:</span>
                 <span className={styles.appInfoVal}>{selectedCourse?.title}</span>
               </div>
               <div className={styles.appInfoRow}>
@@ -477,20 +505,18 @@ export default function RegisterPage() {
                 <span className={styles.appInfoVal}>{selectedCourse?.cohortName || 'الدفعة الأولى 2026'}</span>
               </div>
               <div className={styles.appInfoRow}>
-                <span className={styles.appInfoLabel}>السعر المعتمد:</span>
-                <span className={styles.appInfoVal} style={{ color: '#00c2ff' }}>
+                <span className={styles.appInfoLabel}>الاستثمار المعتمد:</span>
+                <span className={styles.appInfoValPrice}>
                   {displayPrice} {selectedCourse?.currency || 'EGP'}
                   {hasOffer && (
-                    <span style={{ fontSize: '11px', color: '#f59e0b', marginRight: '6px' }}>
-                      ({selectedCourse.offerBadge})
-                    </span>
+                    <span className={styles.appOfferNote}>({selectedCourse.offerBadge})</span>
                   )}
                 </span>
               </div>
               <div className={styles.appInfoRow}>
-                <span className={styles.appInfoLabel}>كود الطلب المرجعي:</span>
+                <span className={styles.appInfoLabel}>كود الطلب:</span>
                 <span className={styles.appInfoVal}>
-                  <code>{successInfo?.registrationId || 'DN-APP-2026'}</code>
+                  <code dir="ltr">{successInfo?.registrationId || 'DN-APP-2026'}</code>
                   <button
                     type="button"
                     className={styles.copyCodeBtn}
@@ -503,7 +529,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* WhatsApp Confirmation CTA */}
             <a
               href={whatsappConfirmUrl}
               target="_blank"
@@ -511,620 +536,570 @@ export default function RegisterPage() {
               className={styles.whatsAppDirectBtn}
             >
               <Send size={18} />
-              <span>تأكيد الحجز الفوري عبر واتساب مع فريق القبول</span>
+              <span>تأكيد الحجز الفوري عبر واتساب</span>
             </a>
 
-            {/* Share Invitation after Success */}
-            <div style={{ width: '100%', maxWidth: '480px', marginTop: 'var(--space-2)' }}>
-              <button
-                type="button"
-                className={styles.shareHeaderBtn}
-                onClick={handleShareClick}
-                style={{
-                  width: '100%',
-                  justifyContent: 'center',
-                  padding: '12px',
-                  fontSize: '13px',
-                  borderRadius: 'var(--radius-lg)',
-                }}
-              >
-                <Share2 size={16} />
-                <span>دعوة صديق أو زميل للتسجيل في الدفعة</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              className={styles.inviteFriendBtn}
+              onClick={handleShareClick}
+            >
+              <Share2 size={16} />
+              <span>دعوة صديق للتسجيل في نفس الدفعة</span>
+            </button>
 
-            {/* Next Steps Checklist */}
             <div className={styles.nextStepsList}>
-              <h3 className={styles.nextStepsTitle}>ما هي الخطوات التالية؟</h3>
+              <h3 className={styles.nextStepsTitle}>الخطوات التالية:</h3>
               <div className={styles.nextStepItem}>
                 <span className={styles.stepNumber}>1</span>
-                <span>
-                  يقوم فريق القبول بمراجعة طلبك والتواصل معك عبر رقم الواتساب المسجل خلال 24 ساعة.
-                </span>
+                <span>يتواصل معك فريق القبول عبر واتساب خلال 24 ساعة.</span>
               </div>
               <div className={styles.nextStepItem}>
                 <span className={styles.stepNumber}>2</span>
-                <span>
-                  إرسال تفاصيل تأكيد الاشتراك وطرق الدفع المتاحة (فودافون كاش، إنستاباي، أو تحويل بنكي).
-                </span>
+                <span>تأكيد الاشتراك عبر فودافون كاش أو إنستاباي أو التحويل البنكي.</span>
               </div>
               <div className={styles.nextStepItem}>
                 <span className={styles.stepNumber}>3</span>
-                <span>
-                  توليد كود تفعيل حساب الطالب الخاص بك للدخول فوراً إلى منصة المحاضرات والمهام التدريبية.
-                </span>
+                <span>استلام كود الطالب والدخول مباشرة لبوابة المحاضرات والمهام.</span>
               </div>
             </div>
 
             <Link to="/" className={styles.backHomeActionBtn}>
               <ArrowRight size={16} />
-              <span>العودة إلى الصفحة الرئيسية للأكاديمية</span>
+              <span>العودة للرئيسية</span>
             </Link>
           </div>
         ) : (
           <>
             <div className={styles.layoutGrid}>
-            {/* ========================================================
-                LEFT COLUMN: COURSE DETAILS & DYNAMIC OFFER CARD
-                ======================================================== */}
-            <div className={styles.infoColumn}>
-              {/* Track Switcher */}
-              {courses.length > 1 && (
-                <div className={styles.trackSelectBar}>
-                  <label htmlFor="trackSelect" className={styles.trackSelectLabel}>
-                    اختر المسار التدريبي المراد التسجيل فيه:
-                  </label>
-                  <select
-                    id="trackSelect"
-                    className={styles.trackSelectBox}
-                    value={selectedCourse?._id || ''}
-                    onChange={(e) => handleCourseChange(e.target.value)}
-                  >
-                    {courses.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.title} {c.isRegistrationOpen ? '(متاح للتسجيل)' : '(قيد الإعداد — يبدأ قريباً)'}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Course Detail Card */}
-              <div className={styles.courseCard}>
-                <div className={styles.courseHeader}>
-                  <div className={styles.trackCategoryBadge}>
-                    <Layers size={13} />
-                    <span>{selectedCourse?.cohortName || 'دفعة 2026 — الدفعة الأولى'}</span>
+              {/* ===== START COLUMN: Track Info & Pricing Bento ===== */}
+              <div className={styles.infoColumn}>
+                {/* Track Switcher */}
+                {courses.length > 1 && (
+                  <div className={`${styles.trackSelectBar} noise-surface`}>
+                    <label htmlFor="trackSelect" className={styles.trackSelectLabel}>
+                      تغيير المسار التدريبي:
+                    </label>
+                    <select
+                      id="trackSelect"
+                      className={styles.trackSelectBox}
+                      value={selectedCourse?._id || ''}
+                      onChange={(e) => handleCourseChange(e.target.value)}
+                    >
+                      {courses.map((c) => {
+                        const shortLabel = TRACK_SELECT_LABEL[c.slug] || splitBidiTitle(c.title).main;
+                        return (
+                          <option key={c._id} value={c._id}>
+                            {shortLabel} • {c.isRegistrationOpen ? 'متاح' : 'قريباً'}
+                          </option>
+                        );
+                      })}
+                    </select>
                   </div>
-                  <h2 className={styles.courseTitle}>{selectedCourse?.title}</h2>
-                  <p className={styles.courseShortDesc}>{selectedCourse?.shortDescription}</p>
-                </div>
+                )}
 
-                {/* Key Metrics Chips */}
-                <div className={styles.metaChips}>
-                  <div className={styles.metaChip}>
-                    <Clock size={13} color="var(--color-brand)" />
-                    <span>{selectedCourse?.duration || '4 أشهر مكثفة'}</span>
+                {loading ? (
+                  <div className={styles.courseCard}>
+                    <Skeleton variant="card" height="440px" />
                   </div>
-                  <div className={styles.metaChip}>
-                    <Award size={13} color="var(--color-brand)" />
-                    <span>{selectedCourse?.level || 'من الصفر حتى الجاهزية لسوق العمل'}</span>
-                  </div>
-                  <div className={styles.metaChip}>
-                    <Zap size={13} color="#10b981" />
-                    <span>{selectedCourse?.isRegistrationOpen ? 'التسجيل مفتوح' : 'يبدأ قريباً'}</span>
-                  </div>
-                </div>
-
-                {/* DYNAMIC PRICING & OFFER BOX */}
-                <div className={styles.pricingBox}>
-                  {hasOffer && (
-                    <div className={styles.offerBadgeRow}>
-                      <span className={styles.offerBadge}>
-                        <Sparkles size={13} />
-                        <span>{selectedCourse.offerBadge || 'عرض الحجز المبكر لفترة محدودة'}</span>
-                      </span>
-
-                      {savingsAmount > 0 && (
-                        <span className={styles.savingsBadge}>
-                          وفر {savingsAmount.toLocaleString()} {selectedCourse.currency || 'ج.م'} ({discountPercent}% خصم)
+                ) : (
+                  <div className={`${styles.courseCard} noise-surface`}>
+                    {/* Top Route-Style Banner with 3D Track Artwork inside Info Card */}
+                    <CourseVisualBanner
+                      slug={selectedCourse?.slug}
+                      isOpen={isOpen}
+                      variant="detail"
+                      trackLabel={visualTag}
+                    >
+                      <div className={styles.bannerMain}>
+                        <span className={styles.cohortPill}>
+                          <Layers size={13} />
+                          <span>{selectedCourse?.cohortName || 'الدفعة الأولى 2026'}</span>
                         </span>
+                        <h2 className={styles.courseTitle}>
+                          <span>{cardTitleParts.main}</span>
+                          {cardTitleParts.paren && (
+                            <>
+                              {' '}
+                              <bdi dir="ltr">{cardTitleParts.paren}</bdi>
+                            </>
+                          )}
+                        </h2>
+                      </div>
+                    </CourseVisualBanner>
+
+                    <div className={styles.courseCardBody}>
+                      {/* Concise Metrics Row */}
+                      <div className={styles.metaChips}>
+                        <span className={styles.metaChip}>
+                          <Clock size={13} className={styles.chipIcon} />
+                          <span>{selectedCourse?.duration || '4 أشهر'}</span>
+                        </span>
+                        <span className={styles.metaChip}>
+                          <Award size={13} className={styles.chipIcon} />
+                          <span>{selectedCourse?.level || 'من الصفر للاحتراف'}</span>
+                        </span>
+                        {modules.length > 0 && (
+                          <a href="#curriculum-breakdown" className={styles.metaChipLink}>
+                            <BookOpen size={13} />
+                            <span>المنهج ({modules.length} مراحل)</span>
+                            <ChevronDown size={13} />
+                          </a>
+                        )}
+                      </div>
+
+                      {/* Dynamic Pricing Bento */}
+                      <div className={styles.pricingBox}>
+                        {hasOffer && (
+                          <div className={styles.offerBadgeRow}>
+                            <span className={styles.offerBadge}>
+                              <Sparkles size={13} />
+                              <span>{selectedCourse.offerBadge || 'خصم الحجز المبكر'}</span>
+                            </span>
+                            {savingsAmount > 0 && (
+                              <span className={styles.savingsBadge}>
+                                وفر {savingsAmount.toLocaleString()} ج.م ({discountPercent}%)
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className={styles.priceDisplayRow}>
+                          <div className={styles.priceValueGroup}>
+                            <span className={styles.currentPrice}>
+                              {displayPrice.toLocaleString()}
+                            </span>
+                            <span className={styles.currencyUnit}>
+                              {selectedCourse?.currency === 'EGP'
+                                ? 'جنيه مصري'
+                                : selectedCourse?.currency || 'ج.م'}
+                            </span>
+                          </div>
+                          {hasOffer && (
+                            <span className={styles.originalPrice}>
+                              {originalPrice.toLocaleString()} {selectedCourse?.currency || 'ج.م'}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className={styles.offerNote}>
+                          <Zap size={13} />
+                          <span>
+                            {selectedCourse?.offerNote || 'عرض سارٍ للدفعة الأولى أو حتى اكتمال المقاعد.'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Tech Stack */}
+                      {techStack.length > 0 && (
+                        <div className={styles.techStackBox}>
+                          <span className={styles.stackTitle}>التقنيات المشمولة:</span>
+                          <div className={styles.stackTags} dir="rtl">
+                            {techStack.map((tech, i) => (
+                              <span key={i} className={styles.stackTag} dir="ltr">
+                                {tech}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
                       )}
-                    </div>
-                  )}
 
-                  <div className={styles.priceDisplayRow}>
-                    <div>
-                      <span className={styles.currentPrice}>
-                        {displayPrice.toLocaleString()}
-                      </span>
-                      <span className={styles.currencyUnit}>
-                        {selectedCourse?.currency === 'EGP' ? 'جنيه مصري' : selectedCourse?.currency || 'ج.م'}
-                      </span>
-                    </div>
-
-                    {hasOffer && (
-                      <span className={styles.originalPrice}>
-                        {originalPrice.toLocaleString()} {selectedCourse?.currency || 'ج.م'}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className={styles.offerNote}>
-                    <Clock size={12} color="var(--color-text-muted)" />
-                    <span>
-                      {selectedCourse?.offerNote ||
-                        'العرض متاح للدفعة الحالية أو حتى اكتمال 30 مقعداً مخصصاً.'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Social Share Promo Card */}
-                <div className={styles.sharePromoCard}>
-                  <div className={styles.sharePromoTop}>
-                    <h3 className={styles.sharePromoTitle}>
-                      <Share2 size={14} color="#00c2ff" />
-                      <span>شارك رابط التقديم مع أصدقائك وزملائك</span>
-                    </h3>
-                    <span className={styles.sharePromoSub}>
-                      متاح خصم الحجز المبكر للدفعة الأولى لفترة محدودة
-                    </span>
-                  </div>
-
-                  <div className={styles.sharePillsRow}>
-                    <a
-                      href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${styles.sharePill} ${styles['sharePill--whatsapp']}`}
-                      title="مشاركة عبر واتساب"
-                    >
-                      <MessageCircle size={13} />
-                      <span>واتساب</span>
-                    </a>
-
-                    <a
-                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${styles.sharePill} ${styles['sharePill--facebook']}`}
-                      title="مشاركة على فيسبوك"
-                    >
-                      <span>فيسبوك</span>
-                    </a>
-
-                    <a
-                      href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${styles.sharePill} ${styles['sharePill--linkedin']}`}
-                      title="مشاركة على لينكد إن"
-                    >
-                      <span>LinkedIn</span>
-                    </a>
-
-                    <a
-                      href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareTitle)}&url=${encodeURIComponent(shareUrl)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${styles.sharePill} ${styles['sharePill--x']}`}
-                      title="مشاركة على X"
-                    >
-                      <span>X (تويتر)</span>
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={handleCopyShareLink}
-                      className={`${styles.sharePill} ${styles['sharePill--copy']}`}
-                      title="نسخ رابط الصفحة المباشر"
-                    >
-                      {copiedShareUrl ? <Check size={13} /> : <Copy size={13} />}
-                      <span>{copiedShareUrl ? 'تم النسخ!' : 'نسخ الرابط'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Tech Stack */}
-                {techStack.length > 0 && (
-                  <div className={styles.techStackBox}>
-                    <p className={styles.stackTitle}>التقنيات والأدوات المشمولة في المعسكر:</p>
-                    <div className={styles.stackTags}>
-                      {techStack.map((tech, i) => (
-                        <span key={i} className={styles.stackTag}>
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* What's Included */}
-                <div className={styles.featuresBox}>
-                  <p className={styles.featuresTitle}>
-                    <Sparkles size={15} color="#00c2ff" />
-                    <span>مميزات الانضمام للمعسكر:</span>
-                  </p>
-                  <ul className={styles.featureList}>
-                    {featuresList.map((feat, index) => (
-                      <li key={index} className={styles.featureItem}>
-                        <CheckCircle2 size={16} className={styles.checkIcon} />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Curriculum Mini Summary Card */}
-                {modules.length > 0 && (
-                  <div className={styles.curriculumSummaryCard}>
-                    <div className={styles.curriculumSummaryHeader}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <BookOpen size={16} color="#0077d7" />
-                        <span className={styles.curriculumSummaryTitle}>
-                          المراحل والمناهج الدراسية ({modules.length} مراحل تفاعلية):
-                        </span>
-                      </div>
-                      <a href="#curriculum-breakdown" className={styles.viewAllCurriculumLink}>
-                        <span>استعراض المنهج</span>
-                        <ChevronDown size={14} />
-                      </a>
-                    </div>
-                    <div className={styles.modulesMiniList}>
-                      {modules.map((mod, idx) => (
-                        <div key={idx} className={styles.moduleMiniItem}>
-                          <span className={styles.moduleMiniNum}>0{mod.moduleNumber || idx + 1}</span>
-                          <span className={styles.moduleMiniTitle}>{mod.title}</span>
-                          <span className={styles.moduleMiniDuration}>{mod.duration}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Guarantee Card */}
-                <div className={styles.guaranteeCard}>
-                  <ShieldCheck size={24} className={styles.guaranteeIcon} />
-                  <div className={styles.guaranteeContent}>
-                    <span className={styles.guaranteeHeading}>ضمان أكاديمية DevNest الذهبي:</span>
-                    <p className={styles.guaranteeText}>
-                      {selectedCourse?.guaranteeText ||
-                        'ضمان استرداد كامل المصروفات خلال أول 7 أيام إذا لم تجد المعسكر مناسباً لتطلعاتك دون أي تعقيد.'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Direct WhatsApp Advisor */}
-                <div className={styles.advisorBox}>
-                  <div className={styles.advisorInfo}>
-                    <PhoneCall size={20} color="#10b981" />
-                    <div className={styles.advisorText}>
-                      <span className={styles.advisorTitle}>هل لديك أي استفسار قبل التسجيل؟</span>
-                      <span className={styles.advisorSub}>
-                        تحدث مباشرة مع مستشار القبول والتسجيل:{' '}
-                        <strong dir="ltr" style={{ color: '#10b981' }}>+20 101 417 6434</strong>
-                      </span>
-                    </div>
-                  </div>
-                  <a
-                    href={whatsappInquiryUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.advisorBtn}
-                  >
-                    تواصل واتساب
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* ========================================================
-                RIGHT COLUMN: HIGH-CONVERSION APPLICATION FORM
-                ======================================================== */}
-            <div className={styles.formColumn}>
-              <div id="register-form-card" className={styles.formCard}>
-                <div className={styles.formCardHeader}>
-                  <h2 className={styles.formCardTitle}>
-                    <span>استمارة حجز المقعد</span>
-                  </h2>
-                  <p className={styles.formCardSubtitle}>
-                    املأ بياناتك بدقة وسيتواصل معك فريق القبول عبر الواتساب لتأكيد خيار السداد وتفعيل حسابك.
-                  </p>
-                </div>
-
-                {!selectedCourse?.isRegistrationOpen && (
-                  <div
-                    style={{
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '12px 16px',
-                      fontSize: '13px',
-                      color: '#ef4444',
-                      fontWeight: 600,
-                    }}
-                  >
-                    تنبيه: باب التسجيل في هذا المسار مغلق حالياً. يمكنك ترك بياناتك وسنقوم بالتواصل معك بمجرد إتاحة الدفعة القادمة.
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit} className={styles.formElement}>
-                  {/* Full Name */}
-                  <div className={styles.inputGroup}>
-                    <label className={styles.label}>
-                      <span>الاسم الكامل (ثنائي أو ثلاثي)</span>
-                      <span className={styles.requiredStar}>*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={`${styles.inputField} ${errors.fullName ? styles['inputField--error'] : ''}`}
-                      placeholder="مثال: أحمد محمد علي"
-                      value={formData.fullName}
-                      onChange={(e) => handleInputChange('fullName', e.target.value)}
-                      required
-                    />
-                    {errors.fullName && <span className={styles.errorText}>{errors.fullName}</span>}
-                  </div>
-
-                  {/* Email */}
-                  <div className={styles.inputGroup}>
-                    <label className={styles.label}>
-                      <span>البريد الإلكتروني</span>
-                      <span className={styles.requiredStar}>*</span>
-                    </label>
-                    <input
-                      type="email"
-                      dir="ltr"
-                      className={`${styles.inputField} ${errors.email ? styles['inputField--error'] : ''}`}
-                      placeholder="name@example.com"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      required
-                    />
-                    {errors.email && <span className={styles.errorText}>{errors.email}</span>}
-                  </div>
-
-                  {/* WhatsApp / Phone */}
-                  <div className={styles.inputGroup}>
-                    <label className={styles.label}>
-                      <span>رقم الهاتف والواتساب (لتأكيد الحجز)</span>
-                      <span className={styles.requiredStar}>*</span>
-                    </label>
-                    <input
-                      type="tel"
-                      dir="ltr"
-                      className={`${styles.inputField} ${errors.phone ? styles['inputField--error'] : ''}`}
-                      placeholder="01012345678"
-                      value={formData.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
-                      required
-                    />
-                    <span className={styles.inputHint}>
-                      تأكد أن الرقم يحتوي على حساب واتساب فعال لإرسال كود التفعيل ومواعيد المحاضرات.
-                    </span>
-                    {errors.phone && <span className={styles.errorText}>{errors.phone}</span>}
-                  </div>
-
-                  {/* Age (Optional) */}
-                  <div className={styles.inputGroup}>
-                    <label className={styles.label}>
-                      <span>العمر (اختياري)</span>
-                    </label>
-                    <input
-                      type="number"
-                      min="14"
-                      max="70"
-                      className={`${styles.inputField} ${errors.age ? styles['inputField--error'] : ''}`}
-                      placeholder="مثال: 22"
-                      value={formData.age}
-                      onChange={(e) => handleInputChange('age', e.target.value)}
-                    />
-                    {errors.age && <span className={styles.errorText}>{errors.age}</span>}
-                  </div>
-
-                  {/* Experience Level Selector */}
-                  <div className={styles.inputGroup}>
-                    <label className={styles.label}>
-                      <span>ما هو مستواك الحالي في البرمجة؟</span>
-                      <span className={styles.requiredStar}>*</span>
-                    </label>
-                    <div className={styles.expOptionsGrid}>
-                      {[
-                        { id: 'beginner', title: 'مبتدئ تماماً', sub: 'ليس لدي خبرة سابقة' },
-                        { id: 'some_basics', title: 'لدي أساسيات', sub: 'جربت كتابة كود بسيط' },
-                        { id: 'intermediate', title: 'مستوى متوسط', sub: 'أريد الجاهزية لسوق العمل' },
-                      ].map((lvl) => (
-                        <label
-                          key={lvl.id}
-                          className={`${styles.expRadioLabel} ${
-                            formData.experienceLevel === lvl.id
-                              ? styles['expRadioLabel--selected']
-                              : ''
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="experienceLevel"
-                            className={styles.expRadioInput}
-                            value={lvl.id}
-                            checked={formData.experienceLevel === lvl.id}
-                            onChange={(e) => handleInputChange('experienceLevel', e.target.value)}
-                          />
-                          <span className={styles.expRadioTitle}>{lvl.title}</span>
-                          <span className={styles.expRadioSub}>{lvl.sub}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Goals / Motivation */}
-                  <div className={styles.inputGroup}>
-                    <label className={styles.label}>
-                      <span>ما هو هدفك الأساسي من الانضمام للمعسكر؟</span>
-                    </label>
-                    <textarea
-                      className={styles.textareaField}
-                      placeholder="مثال: العمل كـ Front-End Developer عن بعد، تغيير مساري المهني، إتقان React..."
-                      rows={2}
-                      value={formData.goals}
-                      onChange={(e) => handleInputChange('goals', e.target.value)}
-                    />
-                  </div>
-
-                  {/* Preferred Payment Method */}
-                  <div className={styles.inputGroup}>
-                    <label className={styles.label}>
-                      <span>طريقة الدفع وتأكيد الحجز المفضلة لك:</span>
-                    </label>
-                    <div className={styles.paymentGrid}>
-                      {[
-                        { id: 'vodafone_cash', label: 'فودافون كاش / محافظ ذكية' },
-                        { id: 'instapay', label: 'إنستاباي (InstaPay)' },
-                        { id: 'bank_transfer', label: 'تحويل بنكي مباشر' },
-                        { id: 'installments', label: 'السداد على قسطين' },
-                      ].map((m) => (
-                        <div
-                          key={m.id}
-                          className={`${styles.paymentOption} ${
-                            formData.paymentMethod === m.id ? styles['paymentOption--selected'] : ''
-                          }`}
-                          onClick={() => handleInputChange('paymentMethod', m.id)}
-                        >
-                          <span
-                            style={{
-                              width: '12px',
-                              height: '12px',
-                              borderRadius: '50%',
-                              border: '2px solid currentColor',
-                              display: 'inline-block',
-                              background:
-                                formData.paymentMethod === m.id ? 'currentColor' : 'transparent',
-                            }}
-                          />
-                          <span>{m.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    className={styles.submitBtn}
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <div className={styles.submitBtnSpinner} />
-                        <span>جاري تأكيد وتسجيل المقعد...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send size={18} />
-                        <span>تأكيد تسجيل المقعد الآن</span>
-                      </>
-                    )}
-                  </button>
-
-                  {/* Privacy footer */}
-                  <div className={styles.privacyFooter}>
-                    <Lock size={12} />
-                    <span>بياناتك مؤمنة بالكامل وفق معايير الخصوصية الصارمة ولا يتم مشاركتها أبداً.</span>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-
-          {/* ========================================================
-              FULL-WIDTH CURRICULUM BREAKDOWN SECTION
-              ======================================================== */}
-          {modules.length > 0 && (
-            <section id="curriculum-breakdown" className={styles.curriculumSection}>
-              <div className={styles.curriculumSectionHeader}>
-                <div className={styles.curriculumTag}>
-                  <Compass size={14} />
-                  <span>الخطة التدريبية المعتمدة</span>
-                </div>
-                <h2 className={styles.curriculumHeading}>
-                  المراحل والمناهج الدراسية الشاملة ({modules.length} مراحل تفاعلية)
-                </h2>
-                <p className={styles.curriculumSubtitle}>
-                  خطة تطبيقية مكثفة تنقلك خطوة بخطوة من الصفر التام حتى احتراف متطلبات سوق العمل البرمجي الحقيقية وبناء بورتفوليو قوي.
-                </p>
-              </div>
-
-              <div className={styles.modulesDetailedGrid}>
-                {modules.map((mod, idx) => (
-                  <div key={idx} className={styles.moduleDetailedCard}>
-                    <div className={styles.moduleCardTop}>
-                      <div className={styles.modulePhaseBadge}>
-                        <span>المرحلة 0{mod.moduleNumber || idx + 1}</span>
-                      </div>
-                      <div className={styles.moduleDurationBadge}>
-                        <Clock size={13} />
-                        <span>{mod.duration}</span>
-                      </div>
-                    </div>
-
-                    <h3 className={styles.moduleCardTitle}>{mod.title}</h3>
-
-                    {/* Topics List */}
-                    {mod.topics && mod.topics.length > 0 && (
-                      <div className={styles.moduleTopicsWrapper}>
-                        <span className={styles.topicsHeaderTitle}>أبرز المحاور والمهارات:</span>
-                        <ul className={styles.moduleTopicsList}>
-                          {mod.topics.map((topic, tIdx) => (
-                            <li key={tIdx} className={styles.moduleTopicItem}>
-                              <Check size={14} className={styles.topicCheckIcon} />
-                              <span>{topic}</span>
+                      {/* Key Features Checklist */}
+                      <div className={styles.featuresBox}>
+                        <ul className={styles.featureList}>
+                          {featuresList.slice(0, 4).map((feat, index) => (
+                            <li key={index} className={styles.featureItem}>
+                              <span className={styles.checkDisc}>
+                                <Check size={13} strokeWidth={2.6} />
+                              </span>
+                              <span>{feat}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
-                    )}
 
-                    {/* Capstone Project */}
-                    {mod.project && (
-                      <div className={styles.moduleProjectBox}>
-                        <div className={styles.projectBoxHeader}>
-                          <FolderGit2 size={14} color="#0077d7" />
-                          <span>مشروع التسليم العملي (Capstone):</span>
+                      {/* Compact Guarantee & Advisor Strip */}
+                      <div className={styles.trustAdvisorCard}>
+                        <div className={styles.guaranteeRow}>
+                          <ShieldCheck size={18} className={styles.guaranteeIcon} />
+                          <span>
+                            {selectedCourse?.guaranteeText ||
+                              'ضمان استرداد كامل المصروفات خلال أول 7 أيام.'}
+                          </span>
                         </div>
-                        <p className={styles.projectBoxTitle}>{mod.project}</p>
-                        <span className={styles.projectBoxHint}>
-                          مراجعة كود فردية 1:1 ودرجات معتمدة
-                        </span>
+                        <div className={styles.advisorRow}>
+                          <span className={styles.advisorNumber}>
+                            <PhoneCall size={14} />
+                            <span>للاستفسار:</span>
+                            <bdi dir="ltr">+20 101 417 6434</bdi>
+                          </span>
+                          <a
+                            href={whatsappInquiryUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.advisorBtn}
+                          >
+                            <MessageCircle size={14} />
+                            <span>واتساب</span>
+                          </a>
+                        </div>
                       </div>
-                    )}
+
+                      {/* Compact Social Share Row */}
+                      <div className={styles.sharePromoCard}>
+                        <span className={styles.sharePromoLabel}>
+                          <Share2 size={14} />
+                          <span>شارك رابط التسجيل:</span>
+                        </span>
+                        <div className={styles.sharePillsRow}>
+                          <a
+                            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${styles.sharePill} ${styles['sharePill--whatsapp']}`}
+                          >
+                            واتساب
+                          </a>
+                          <a
+                            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${styles.sharePill} ${styles['sharePill--facebook']}`}
+                          >
+                            فيسبوك
+                          </a>
+                          <a
+                            href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${styles.sharePill} ${styles['sharePill--linkedin']}`}
+                          >
+                            LinkedIn
+                          </a>
+                          <button
+                            type="button"
+                            onClick={handleCopyShareLink}
+                            className={`${styles.sharePill} ${styles['sharePill--copy']}`}
+                          >
+                            {copiedShareUrl ? <Check size={12} /> : <Copy size={12} />}
+                            <span>{copiedShareUrl ? 'تم النسخ' : 'نسخ'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                ))}
+                )}
               </div>
 
-              {/* Curriculum Bottom CTA */}
-              <div className={styles.curriculumBottomCta}>
-                <div className={styles.ctaTextCol}>
-                  <span className={styles.ctaHeading}>جاهز لبدء رحلتك واحتراف هذا المنهج؟</span>
-                  <span className={styles.ctaSub}>احجز مقعدك الآن في الدفعة الأولى واستفد من عرض الحجز المبكر.</span>
+              {/* ===== END COLUMN: Sticky High-Conversion Form ===== */}
+              <div className={styles.formColumn}>
+                <div id="register-form-card" className={`${styles.formCard} noise-surface`}>
+                  <div className={styles.formCardHeader}>
+                    <span className={styles.formEyebrow}>استمارة الحجز السريع</span>
+                    <h2 className={styles.formCardTitle}>سجّل بياناتك لحجز مقعدك</h2>
+                  </div>
+
+                  {!isOpen && (
+                    <div className={styles.closedAlert}>
+                      التسجيل في هذا المسار مغلق حالياً؛ يمكنك ترك بياناتك للتواصل فور الإتاحة.
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSubmit} className={styles.formElement}>
+                    {/* Full Name */}
+                    <div className={styles.inputGroup}>
+                      <label htmlFor="reg-fullName" className={styles.label}>
+                        <span>الاسم الكامل</span>
+                        <span className={styles.requiredStar}>*</span>
+                      </label>
+                      <input
+                        id="reg-fullName"
+                        name="fullName"
+                        type="text"
+                        autoComplete="name"
+                        className={`${styles.inputField} ${errors.fullName ? styles['inputField--error'] : ''
+                          }`}
+                        placeholder="مثال: أحمد محمد علي"
+                        value={formData.fullName}
+                        onChange={(e) => handleInputChange('fullName', e.target.value)}
+                        required
+                      />
+                      {errors.fullName && <span className={styles.errorText}>{errors.fullName}</span>}
+                    </div>
+
+                    {/* Email & Phone Compact Grid */}
+                    <div className={styles.formGrid2}>
+                      <div className={styles.inputGroup}>
+                        <label htmlFor="reg-email" className={styles.label}>
+                          <span>البريد الإلكتروني</span>
+                          <span className={styles.requiredStar}>*</span>
+                        </label>
+                        <input
+                          id="reg-email"
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          dir="ltr"
+                          className={`${styles.inputField} ${errors.email ? styles['inputField--error'] : ''
+                            }`}
+                          placeholder="name@example.com"
+                          value={formData.email}
+                          onChange={(e) => handleInputChange('email', e.target.value)}
+                          required
+                        />
+                        {errors.email && <span className={styles.errorText}>{errors.email}</span>}
+                      </div>
+
+                      <div className={styles.inputGroup}>
+                        <label htmlFor="reg-phone" className={styles.label}>
+                          <span>رقم الواتساب</span>
+                          <span className={styles.requiredStar}>*</span>
+                        </label>
+                        <input
+                          id="reg-phone"
+                          name="phone"
+                          type="tel"
+                          autoComplete="tel"
+                          dir="ltr"
+                          className={`${styles.inputField} ${errors.phone ? styles['inputField--error'] : ''
+                            }`}
+                          placeholder="01012345678"
+                          value={formData.phone}
+                          onChange={(e) => handleInputChange('phone', e.target.value)}
+                          required
+                        />
+                        {errors.phone && <span className={styles.errorText}>{errors.phone}</span>}
+                      </div>
+                    </div>
+
+                    {/* Experience Level */}
+                    <div className={styles.inputGroup}>
+                      <span className={styles.label}>
+                        <span>مستواك الحالي في البرمجة</span>
+                        <span className={styles.requiredStar}>*</span>
+                      </span>
+                      <div className={styles.expOptionsGrid}>
+                        {[
+                          { id: 'beginner', title: 'مبتدئ', sub: 'من الصفر' },
+                          { id: 'some_basics', title: 'أساسيات', sub: 'كود بسيط' },
+                          { id: 'intermediate', title: 'متوسط', sub: 'تأهيل عمل' },
+                        ].map((lvl) => (
+                          <label
+                            key={lvl.id}
+                            className={`${styles.expRadioLabel} ${formData.experienceLevel === lvl.id
+                                ? styles['expRadioLabel--selected']
+                                : ''
+                              }`}
+                          >
+                            <input
+                              type="radio"
+                              name="experienceLevel"
+                              className={styles.expRadioInput}
+                              value={lvl.id}
+                              checked={formData.experienceLevel === lvl.id}
+                              onChange={(e) => handleInputChange('experienceLevel', e.target.value)}
+                            />
+                            <span className={styles.expRadioTitle}>{lvl.title}</span>
+                            <span className={styles.expRadioSub}>{lvl.sub}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Optional Age + Goals */}
+                    <div className={styles.formGridAgeGoal}>
+                      <div className={styles.inputGroup}>
+                        <label htmlFor="reg-age" className={styles.label}>
+                          <span>العمر (اختياري)</span>
+                        </label>
+                        <input
+                          id="reg-age"
+                          name="age"
+                          type="number"
+                          min="14"
+                          max="70"
+                          className={`${styles.inputField} ${errors.age ? styles['inputField--error'] : ''
+                            }`}
+                          placeholder="22"
+                          value={formData.age}
+                          onChange={(e) => handleInputChange('age', e.target.value)}
+                        />
+                        {errors.age && <span className={styles.errorText}>{errors.age}</span>}
+                      </div>
+
+                      <div className={styles.inputGroup}>
+                        <label htmlFor="reg-goals" className={styles.label}>
+                          <span>هدفك من المعسكر (اختياري)</span>
+                        </label>
+                        <input
+                          id="reg-goals"
+                          name="goals"
+                          type="text"
+                          className={styles.inputField}
+                          placeholder="العمل كمطور Front-End..."
+                          value={formData.goals}
+                          onChange={(e) => handleInputChange('goals', e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Preferred Payment Method */}
+                    <div className={styles.inputGroup}>
+                      <span className={styles.label}>طريقة الدفع المفضلة</span>
+                      <div className={styles.paymentGrid}>
+                        {[
+                          { id: 'vodafone_cash', label: 'فودافون كاش / محفظة' },
+                          { id: 'instapay', label: 'إنستاباي (InstaPay)' },
+                          { id: 'bank_transfer', label: 'تحويل بنكي' },
+                          { id: 'installments', label: 'تقسيط على دفعتين' },
+                        ].map((m) => (
+                          <button
+                            type="button"
+                            key={m.id}
+                            className={`${styles.paymentOption} ${formData.paymentMethod === m.id ? styles['paymentOption--selected'] : ''
+                              }`}
+                            onClick={() => handleInputChange('paymentMethod', m.id)}
+                          >
+                            <span className={styles.radioDot} />
+                            <span>{m.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Signature Pill Submit Button */}
+                    <button
+                      type="submit"
+                      className={styles.submitPillBtn}
+                      disabled={isSubmitting}
+                    >
+                      <span className={styles.submitLabel}>
+                        {isSubmitting ? 'جاري تسجيل المقعد...' : 'تأكيد تسجيل المقعد الآن'}
+                      </span>
+                      <span className={styles.submitDisc} aria-hidden="true">
+                        {isSubmitting ? (
+                          <span className={styles.submitBtnSpinner} />
+                        ) : (
+                          <ArrowUpLeft size={18} strokeWidth={2.4} />
+                        )}
+                      </span>
+                    </button>
+
+                    <div className={styles.privacyFooter}>
+                      <Lock size={12} />
+                      <span>بياناتك محمية بالكامل ولا يتم مشاركتها مع أي طرف ثالث.</span>
+                    </div>
+                  </form>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleScrollToForm}
-                  className={styles.scrollToFormBtn}
-                >
-                  <span>الرجوع لاستمارة التسجيل الآن</span>
-                  <ArrowUp size={16} />
-                </button>
               </div>
-            </section>
-          )}
-        </>
-      )}
+            </div>
+
+            {/* ===== FULL CURRICULUM BREAKDOWN (Clean Route Bento Grid) ===== */}
+            {modules.length > 0 && (
+              <section id="curriculum-breakdown" className={styles.curriculumSection}>
+                <div className={styles.curriculumSectionHeader}>
+                  <span className={styles.curriculumTag}>
+                    <Compass size={14} />
+                    <span>المنهج التفصيلي</span>
+                  </span>
+                  <h2 className={styles.curriculumHeading}>
+                    مراحل المعسكر ({modules.length} مراحل عملية)
+                  </h2>
+                </div>
+
+                <div className={styles.modulesDetailedGrid}>
+                  {modules.map((mod, idx) => {
+                    const modTitleParts = splitBidiTitle(mod.title);
+                    return (
+                      <article key={idx} className={`${styles.moduleDetailedCard} noise-surface`}>
+                        <div className={styles.moduleCardTop}>
+                          <span className={styles.modulePhaseBadge}>
+                            المرحلة 0{mod.moduleNumber || idx + 1}
+                          </span>
+                          <span className={styles.moduleDurationBadge}>
+                            <Clock size={12} />
+                            <span>{mod.duration}</span>
+                          </span>
+                        </div>
+
+                        <h3 className={styles.moduleCardTitle}>
+                          <span>{modTitleParts.main}</span>
+                          {modTitleParts.paren && (
+                            <>
+                              {' '}
+                              <bdi dir="ltr">{modTitleParts.paren}</bdi>
+                            </>
+                          )}
+                        </h3>
+
+                        {mod.topics && mod.topics.length > 0 && (
+                          <ul className={styles.moduleTopicsList}>
+                            {mod.topics.map((topic, tIdx) => (
+                              <li key={tIdx} className={styles.moduleTopicItem}>
+                                <span className={styles.topicCheckDisc}>
+                                  <Check size={12} strokeWidth={2.6} />
+                                </span>
+                                <span>{topic}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {mod.project && (
+                          <div className={styles.moduleProjectBox}>
+                            <span className={styles.projectBoxHeader}>
+                              <FolderGit2 size={13} />
+                              <span>مشروع المرحلة:</span>
+                            </span>
+                            <p className={styles.projectBoxTitle}>{mod.project}</p>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Royal Blue Bottom Conversion Banner */}
+                <div className={styles.curriculumBottomBanner}>
+                  <div className={styles.bannerOrbGlow} aria-hidden="true" />
+                  <div className={styles.ctaTextCol}>
+                    <h3 className={styles.ctaHeading}>مستعد لبداية رحلتك العملية؟</h3>
+                    <p className={styles.ctaSub}>احجز مقعدك الآن قبل اكتمال العدد.</p>
+                  </div>
+                  <PillCTA
+                    variant="inverted"
+                    size="md"
+                    onClick={handleScrollToForm}
+                    icon={<ArrowUp size={16} strokeWidth={2.4} />}
+                  >
+                    الرجوع لاستمارة الحجز
+                  </PillCTA>
+                </div>
+              </section>
+            )}
+          </>
+        )}
       </main>
 
-      {/* ========================================================
-          INTERACTIVE SOCIAL SHARE MODAL
-          ======================================================== */}
+      {/* Cohesive Page Footer with DEVNEST Watermark */}
+      <footer className={styles.pageFooter}>
+        <div className={styles.footerBar}>
+          <p className={styles.footerCopy}>
+            جميع الحقوق محفوظة © {new Date().getFullYear()} -{' '}
+            <strong dir="ltr">DevNest Academy</strong>
+          </p>
+          <div className={styles.footerNav}>
+            <Link to="/">الصفحة الرئيسية</Link>
+            <span>•</span>
+            <Link to="/login">بوابة الطلاب</Link>
+          </div>
+        </div>
+        <div className={styles.footerWatermark} aria-hidden="true">
+          <span>DEVNEST</span>
+        </div>
+      </footer>
+
+      {/* Social Share Modal */}
       {isShareModalOpen && (
         <div
           className={styles.shareModalBackdrop}
@@ -1135,8 +1110,8 @@ export default function RegisterPage() {
           <div className={styles.shareModalCard} onClick={(e) => e.stopPropagation()}>
             <div className={styles.shareModalHeader}>
               <h3 className={styles.shareModalTitle}>
-                <Share2 size={18} color="#00c2ff" />
-                <span>مشاركة رابط صفحة التسجيل</span>
+                <Share2 size={18} />
+                <span>مشاركة صفحة التسجيل</span>
               </h3>
               <button
                 type="button"
@@ -1148,11 +1123,18 @@ export default function RegisterPage() {
               </button>
             </div>
 
-            {/* Course Mini Preview */}
             <div className={styles.sharePreviewCard}>
               <img src={academyLogo} alt="DevNest Academy" className={styles.sharePreviewLogo} />
               <div className={styles.sharePreviewText}>
-                <span className={styles.sharePreviewTitle}>{selectedCourse?.title}</span>
+                <span className={styles.sharePreviewTitle}>
+                  <span>{cardTitleParts.main}</span>
+                  {cardTitleParts.paren && (
+                    <>
+                      {' '}
+                      <bdi dir="ltr">{cardTitleParts.paren}</bdi>
+                    </>
+                  )}
+                </span>
                 <span className={styles.sharePreviewSub}>
                   {selectedCourse?.cohortName || 'دفعة 2026'} •{' '}
                   {hasOffer ? `${displayPrice} ج.م بدلاً من ${originalPrice} ج.م` : `${displayPrice} ج.م`}
@@ -1160,7 +1142,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Social Platforms Grid */}
             <div className={styles.shareChannelsGrid}>
               <a
                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
@@ -1189,7 +1170,7 @@ export default function RegisterPage() {
                 className={`${styles.shareChannelBtn} ${styles['shareChannelBtn--linkedin']}`}
               >
                 <ExternalLink size={18} />
-                <span>مشاركة على LinkedIn</span>
+                <span>LinkedIn</span>
               </a>
 
               <a
@@ -1203,7 +1184,6 @@ export default function RegisterPage() {
               </a>
             </div>
 
-            {/* Copy Direct Link Box */}
             <div className={styles.copyBox}>
               <input
                 type="text"

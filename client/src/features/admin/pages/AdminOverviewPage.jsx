@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, CreditCard, GraduationCap, Video } from 'lucide-react';
+import { Users, CreditCard, GraduationCap, Video, UserCheck, ClipboardCheck } from 'lucide-react';
 import { Card, Badge, Button, Skeleton } from '@/components/ui';
 import StatCard from '../components/StatCard';
 import { getAdminOverview } from '../api/admin.api';
@@ -53,6 +53,12 @@ export default function AdminOverviewPage() {
           <p className={styles.pageSubtitle}>متابعة لحظية لأداء التسجيلات، الطلاب المؤكدين، ومحتوى المعسكر.</p>
         </div>
         <div className={styles.headerActions}>
+          <Link to="/admin/instructors">
+            <Button variant="secondary" size="md" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <UserCheck size={16} />
+              <span>المدربون ({kpis?.totalInstructors || 0})</span>
+            </Button>
+          </Link>
           <Link to="/admin/applicants">
             <Button variant="primary" size="md" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
               <Users size={16} />
@@ -86,10 +92,17 @@ export default function AdminOverviewPage() {
           variant="brand"
         />
         <StatCard
-          title="المحاضرات المنشورة"
-          value={kpis?.publishedLessons || 0}
-          icon={<Video size={22} />}
-          subtitle="متاحة للمشاهدة الآن"
+          title="المدربون النشطون"
+          value={kpis?.totalInstructors || 0}
+          icon={<UserCheck size={22} />}
+          subtitle="مدربو المسارات التدريبية"
+          variant="brand"
+        />
+        <StatCard
+          title="مراجعات كود معلقة"
+          value={kpis?.pendingSubmissions || 0}
+          icon={<ClipboardCheck size={22} />}
+          subtitle="تسليمات بانتظار التقييم"
           variant="accent"
         />
       </div>

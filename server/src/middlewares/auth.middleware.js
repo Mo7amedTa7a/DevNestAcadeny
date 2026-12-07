@@ -6,7 +6,7 @@ const { ERROR_CODES } = require('../utils/constants');
 const User = require('../modules/auth/auth.model');
 
 /**
- * Protect middleware — verifies JWT access token and enforces single active session.
+ * Protect middleware -verifies JWT access token and enforces single active session.
  *
  * Flow:
  * 1. Extract Bearer token from Authorization header
@@ -48,17 +48,18 @@ const protect = asyncHandler(async (req, _res, next) => {
   // 4. Single-session enforcement
   if (user.activeSessionId !== decoded.sessionId) {
     throw new AppError(
-      'Session revoked — logged in from another device',
+      'Session revoked -logged in from another device',
       401,
       ERROR_CODES.AUTH_SESSION_REVOKED
     );
   }
 
-  // 5. Attach user to request
+  // 5. Attach user to request (including normalized assignedCourses for RBAC)
   req.user = {
     id: user._id,
     role: user.role,
     sessionId: decoded.sessionId,
+    assignedCourses: (user.assignedCourses || []).map((courseId) => courseId.toString()),
   };
 
   next();

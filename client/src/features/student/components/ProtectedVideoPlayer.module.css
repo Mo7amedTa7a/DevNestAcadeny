@@ -1,5 +1,5 @@
 /* ============================================================
-   ProtectedVideoPlayer — Styles
+   ProtectedVideoPlayer -Styles
    Zero raw URL exposure + Protective click-shields + Custom controls
    ============================================================ */
 
@@ -21,7 +21,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  pointer-events: none; /* User interacts via our custom overlay! */
+  pointer-events: none;
+  /* User interacts via our custom overlay! */
 }
 
 .iframe {
@@ -38,7 +39,7 @@
   cursor: pointer;
 }
 
-/* Protective Click Shields — Blocks YouTube links */
+/* Protective Click Shields -Blocks YouTube links */
 .shieldTop {
   position: absolute;
   top: 0;
@@ -243,20 +244,28 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @media (max-width: 600px) {
   .volumeBox {
     display: none;
   }
+
   .speedBox {
     display: none;
   }
+
   .controlsOverlay {
     padding: var(--space-2) var(--space-2);
   }
+
   .timeDisplay {
     font-size: 11px;
   }
