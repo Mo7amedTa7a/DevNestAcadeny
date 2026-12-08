@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Lock, CheckCircle2, FolderGit2, Folder, Link2, Check } from 'lucide-react';
+import { Lock, CheckCircle2, ShieldCheck, FolderGit2, Folder, Link2, Check } from 'lucide-react';
 import { Card, Badge, Button, Skeleton } from '@/components/ui';
 import ProtectedVideoPlayer from '../components/ProtectedVideoPlayer';
 import { getSecureLesson, getEnrolledCourseLessons, saveLessonProgress } from '../api/student.api';
@@ -19,9 +19,12 @@ export default function StudentLessonPlayerPage() {
   const [lessonData, setLessonData] = useState(null);
   const [playlist, setPlaylist] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [watchPercentage, setWatchPercentage] = useState(0);
+  const [maxWatchedPosition, setMaxWatchedPosition] = useState(0);
   const [activeTab, setActiveTab] = useState('desc'); // 'desc' | 'resources'
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const lastBlockedToastRef = useRef(0);
 
   // Load lesson details
   const fetchLesson = useCallback(async () => {
@@ -30,7 +33,9 @@ export default function StudentLessonPlayerPage() {
     try {
       const data = await getSecureLesson(lessonId);
       setLessonData(data);
-      setIsCompleted(data.progress?.isCompleted || false);
+      setIsCompleted(!!data.progress?.isCompleted);
+      setWatchPercentage(data.progress?.watchPercentage || 0);
+      setMaxWatchedPosition(data.progress?.maxWatchedPosition || 0);
 
       // Fetch playlist
       if (data.lesson?.courseId) {
@@ -49,38 +54,58 @@ export default function StudentLessonPlayerPage() {
     fetchLesson();
   }, [fetchLesson]);
 
-  // Periodic watch progress callback
+  // Verified playback heartbeat callback (server computes progress & auto-completion)
   const handleProgress = useCallback(
-    async ({ lastPositionSeconds, watchTimeSeconds }) => {
+    async ({ event, positionSeconds }) => {
+      if (!lessonData?.watchSessionToken) return;
       try {
-        await saveLessonProgress(lessonId, { lastPositionSeconds, watchTimeSeconds });
+        const res = await saveLessonProgress(lessonId, {
+          watchSessionToken: lessonData.watchSessionToken,
+          event,
+          positionSeconds,
+        });
+
+        if (typeof res?.watchPercentage === 'number') {
+          setWatchPercentage(res.watchPercentage);
+        }
+        if (typeof res?.progress?.maxWatchedPosition === 'number') {
+          setMaxWatchedPosition(res.progress.maxWatchedPosition);
+        }
+        if (res?.progress?.isCompleted) {
+          setIsCompleted(true);
+          setWatchPercentage(100);
+          setPlaylist((prev) =>
+            prev.map((l) => (l._id === lessonId ? { ...l, isCompleted: true } : l))
+          );
+          if (res.justCompleted) {
+            addToast({
+              type: 'success',
+              message: 'تم التحقق من مشاهدتك للمحاضرة واكتمالها بنجاح!',
+            });
+          }
+        }
       } catch (err) {
-        // Silent error for background progress saves
+        if (err.response?.status === 409) {
+          addToast({
+            type: 'warning',
+            message: err.response?.data?.message || 'تم فتح المحاضرة في نافذة أخرى',
+          });
+        }
       }
     },
-    [lessonId]
+    [lessonId, lessonData?.watchSessionToken, addToast]
   );
 
-  // Toggle Mark as Completed
-  const handleToggleComplete = async () => {
-    const nextState = !isCompleted;
-    setIsCompleted(nextState);
-
-    try {
-      await saveLessonProgress(lessonId, { isCompleted: nextState });
+  const handleSeekBlocked = useCallback(() => {
+    const now = Date.now();
+    if (now - lastBlockedToastRef.current > 4000) {
+      lastBlockedToastRef.current = now;
       addToast({
-        type: nextState ? 'success' : 'info',
-        message: nextState ? 'تم تحديد المحاضرة كمكتملة بنجاح' : 'تم إلغاء اكتمال المحاضرة',
+        type: 'info',
+        message: 'التقديم متاح فقط للأجزاء التي قمت بمشاهدتها فعلياً لضمان إتمام المحاضرة',
       });
-      // Update playlist completion indicator
-      setPlaylist((prev) =>
-        prev.map((l) => (l._id === lessonId ? { ...l, isCompleted: nextState } : l))
-      );
-    } catch (err) {
-      setIsCompleted(!nextState);
-      addToast({ type: 'error', message: 'فشل تحديث حالة اكتمال المحاضرة' });
     }
-  };
+  }, [addToast]);
 
   if (isLoading) {
     return (
@@ -130,7 +155,10 @@ export default function StudentLessonPlayerPage() {
             studentName={user?.fullName}
             studentCode={user?.studentCode}
             initialPosition={progress?.lastPositionSeconds || 0}
+            maxWatchedPosition={maxWatchedPosition}
+            isCompleted={isCompleted}
             onProgress={handleProgress}
+            onSeekBlocked={handleSeekBlocked}
           />
 
           {/* Action Row Under Player */}
@@ -141,16 +169,34 @@ export default function StudentLessonPlayerPage() {
               <span className={styles.durationTag}>⏱ المدة: {lesson.duration}</span>
             </div>
 
-            <Button
-              variant={isCompleted ? 'secondary' : 'primary'}
-              size="md"
-              onClick={handleToggleComplete}
-              className={styles.completeBtn}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <CheckCircle2 size={16} />
-              <span>{isCompleted ? 'مكتملة بنجاح' : 'تحديد كمكتملة'}</span>
-            </Button>
+            {isCompleted ? (
+              <div
+                className={`${styles.completionStatusPill} ${styles['completionStatusPill--done']}`}
+                role="status"
+                aria-label="تم التحقق من اكتمال المحاضرة تلقائياً"
+              >
+                <CheckCircle2 size={18} />
+                <span>مكتملة بنجاح</span>
+              </div>
+            ) : (
+              <div
+                className={styles.completionStatusPill}
+                role="status"
+                aria-label="نسبة المشاهدة الموثقة"
+              >
+                <div className={styles.completionStatusTop}>
+                  <ShieldCheck size={16} />
+                  <span>التحقق التلقائي: {watchPercentage}%</span>
+                </div>
+                <div className={styles.watchProgressTrack}>
+                  <div
+                    className={styles.watchProgressFill}
+                    style={{ width: `${Math.min(100, watchPercentage)}%` }}
+                  />
+                </div>
+                <span className={styles.completionHint}>تكتمل تلقائياً عند إتمام 90% من المحاضرة</span>
+              </div>
+            )}
           </div>
 
           {/* Tabs: Description vs Resources */}

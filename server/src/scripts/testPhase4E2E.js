@@ -191,31 +191,37 @@ async function runPhase4Tests() {
     }
     console.log(`✅ 6. Video Token Resolution verified: authorized player resolved videoId in memory.`);
 
-    // 8. Progress Tracking & Mark as Completed
+    // 8. Tamper-Proof Progress Tracking (Verify spoofing is blocked & valid heartbeats work)
     await LessonProgress.deleteMany({ studentId: student._id });
-    const progressRes = await request(`/api/student/lessons/${publishedLesson._id}/progress`, {
+    const spoofRes = await request(`/api/student/lessons/${publishedLesson._id}/progress`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${studentToken}` },
       body: {
-        watchTimeSeconds: 150,
+        watchTimeSeconds: 9999,
         lastPositionSeconds: 150,
         isCompleted: true,
       },
     });
 
-    if (progressRes.status !== 200 || !progressRes.data.data.progress.isCompleted) {
-      throw new Error(`Progress tracking failed: ${JSON.stringify(progressRes.data)}`);
+    if (spoofRes.status !== 400) {
+      throw new Error(`SECURITY VIOLATION: manual completion spoofing returned ${spoofRes.status}`);
     }
 
-    const updatedDash = await request('/api/student/dashboard', {
+    const startBeatRes = await request(`/api/student/lessons/${publishedLesson._id}/progress`, {
+      method: 'POST',
       headers: { Authorization: `Bearer ${studentToken}` },
+      body: {
+        watchSessionToken: lessonRes.data.data.watchSessionToken,
+        event: 'start',
+        positionSeconds: 0,
+      },
     });
-    if (updatedDash.data.data.metrics.completedLessonsCount !== 1) {
-      throw new Error('Dashboard completed lessons count did not update');
+
+    if (startBeatRes.status !== 200 || startBeatRes.data.data.progress.isCompleted) {
+      throw new Error(`Start heartbeat failed or falsely marked completed: ${JSON.stringify(startBeatRes.data)}`);
     }
-    console.log(
-      `✅ 7. Progress Tracking verified: marked complete, course progress updated to ${updatedDash.data.data.metrics.progressPercentage}%.`
-    );
+
+    console.log('✅ 7. Anti-Cheat Watch Verification verified: manual completion spoofing blocked (400), heartbeat started.');
 
     // 9. Draft Lesson Access Rejection
     const draftAccessRes = await request(`/api/student/lessons/${draftLesson._id}`, {

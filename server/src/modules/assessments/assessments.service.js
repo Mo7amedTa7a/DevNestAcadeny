@@ -157,7 +157,9 @@ const getStudentAssessments = async (studentId, courseId) => {
   const attempts = await AssessmentAttempt.find({
     assessmentId: { $in: assessmentIds },
     studentId,
-  }).lean();
+  })
+    .sort({ createdAt: -1 })
+    .lean();
 
   const attemptsMap = {};
   attempts.forEach((att) => {

@@ -206,7 +206,13 @@ export default function StudentExamsPage() {
 
                         {att && (
                           <div className={styles.resultPill}>
-                            النتيجة: <strong>{att.score} / {att.totalPoints}</strong> ({att.percentage}%)
+                            {isCompleted ? (
+                              <>
+                                النتيجة: <strong>{att.score} / {att.totalPoints}</strong> ({att.percentage}%)
+                              </>
+                            ) : (
+                              <>المحاولة الحالية لم يتم تسليمها بعد</>
+                            )}
                           </div>
                         )}
                       </div>
@@ -214,13 +220,13 @@ export default function StudentExamsPage() {
                       <div className={styles.cardActions}>
                         {isCompleted ? (
                           <Button
-                            variant="outline"
+                            variant="danger"
                             size="sm"
                             onClick={() => handleOpenReview(att.id)}
                             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                           >
                             <Eye size={14} />
-                            <span>مراجعة الأسئلة والإجابات</span>
+                            <span>تم إكمال الامتحان - مراجعة الإجابات</span>
                           </Button>
                         ) : (
                           <Button
@@ -230,7 +236,7 @@ export default function StudentExamsPage() {
                             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                           >
                             <Play size={14} />
-                            <span>بدء الاختبار الآن</span>
+                            <span>{att?.status === 'in_progress' ? 'استكمال الاختبار' : 'بدء الاختبار الآن'}</span>
                           </Button>
                         )}
                       </div>

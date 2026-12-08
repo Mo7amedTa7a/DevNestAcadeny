@@ -127,13 +127,19 @@ const updateCourseSchema = z.object({
   hasOffer: z.boolean().optional(),
   offerBadge: z.string().trim().max(120).optional(),
   offerNote: z.string().trim().max(250).optional(),
-  offerEndsAt: z.coerce.date().nullable().optional(),
+  offerEndsAt: z.preprocess(
+    (value) => (value === '' || value === undefined ? null : value),
+    z.coerce.date().nullable().optional()
+  ),
   guaranteeText: z.string().trim().max(500).optional(),
   whatsappSupportNumber: z.string().trim().max(25).optional(),
   features: z.array(z.string().trim().max(250)).max(20).optional(),
   isRegistrationOpen: z.boolean().optional(),
   cohortName: z.string().trim().max(120).optional(),
-  startDate: z.coerce.date().nullable().optional(),
+  startDate: z.preprocess(
+    (value) => (value === '' || value === undefined ? null : value),
+    z.coerce.date().nullable().optional()
+  ),
   roadmap: z.array(roadmapItemSchema).max(30).optional(),
 });
 

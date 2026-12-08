@@ -506,7 +506,7 @@ export default function AdminInstructorsPage() {
 
           {!editingInstructor && (
             <Input
-              label="كلمة المرور (اختياري — يُولَّد تلقائياً إن تُرك فارغاً)"
+              label="كلمة المرور (اختياري - يُولَّد تلقائياً إن تُرك فارغاً)"
               type="text"
               placeholder="مثال: DevNest@2026"
               dir="ltr"
@@ -528,9 +528,8 @@ export default function AdminInstructorsPage() {
                     key={c._id}
                     type="button"
                     onClick={() => toggleCourseInForm(c._id)}
-                    className={`${styles.trackChipBtn} ${
-                      selected ? styles['trackChipBtn--active'] : ''
-                    }`}
+                    className={`${styles.trackChipBtn} ${selected ? styles['trackChipBtn--active'] : ''
+                      }`}
                   >
                     <CheckCircle2 size={15} />
                     <span>{getTrackShortTitle(c)}</span>

@@ -58,12 +58,12 @@ const TRACK_VISUAL_LABEL = {
 };
 
 const TRACK_SELECT_LABEL = {
-  'frontend-development': 'Front-End — تطوير الواجهات الأمامية',
-  'backend-development': 'Back-End — تطوير الأنظمة الخلفية',
-  'fullstack-development': 'Full-Stack — تطوير الويب المتكامل',
-  'ai-machine-learning': 'AI & ML — الذكاء الاصطناعي',
-  'data-analysis': 'Data Analysis — تحليل البيانات',
-  'software-testing-qa': 'QA Testing — اختبار الجودة',
+  'frontend-development': 'Front-End - تطوير الواجهات الأمامية',
+  'backend-development': 'Back-End - تطوير الأنظمة الخلفية',
+  'fullstack-development': 'Full-Stack - تطوير الويب المتكامل',
+  'ai-machine-learning': 'AI & ML - الذكاء الاصطناعي',
+  'data-analysis': 'Data Analysis - تحليل البيانات',
+  'software-testing-qa': 'QA Testing - اختبار الجودة',
 };
 
 export default function RegisterPage() {
@@ -887,8 +887,8 @@ export default function RegisterPage() {
                           <label
                             key={lvl.id}
                             className={`${styles.expRadioLabel} ${formData.experienceLevel === lvl.id
-                                ? styles['expRadioLabel--selected']
-                                : ''
+                              ? styles['expRadioLabel--selected']
+                              : ''
                               }`}
                           >
                             <input

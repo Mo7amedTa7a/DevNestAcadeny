@@ -18,11 +18,23 @@ export default function ProtectedVideoPlayer({
   studentName,
   studentCode,
   initialPosition = 0,
+  maxWatchedPosition = 0,
+  isCompleted = false,
   onProgress,
+  onSeekBlocked,
 }) {
   const containerRef = useRef(null);
   const playerRef = useRef(null);
-  const progressTimerRef = useRef(null);
+  const initialPosRef = useRef(initialPosition);
+  const maxWatchedRef = useRef(maxWatchedPosition);
+  const localReachedRef = useRef(Math.max(initialPosition, maxWatchedPosition));
+  const lastValidTimeRef = useRef(initialPosition);
+  const isCompletedRef = useRef(isCompleted);
+  const playbackRateRef = useRef(1);
+  const onProgressRef = useRef(onProgress);
+  const onSeekBlockedRef = useRef(onSeekBlocked);
+  const lastHeartbeatSentRef = useRef(0);
+  const isPlayingRef = useRef(false);
 
   const [videoId, setVideoId] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -36,6 +48,32 @@ export default function ProtectedVideoPlayer({
   const [controlsTimeout, setControlsTimeout] = useState(null);
   const [isTabBlurred, setIsTabBlurred] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    maxWatchedRef.current = Math.max(maxWatchedRef.current, maxWatchedPosition);
+    localReachedRef.current = Math.max(localReachedRef.current, maxWatchedPosition);
+  }, [maxWatchedPosition]);
+
+  useEffect(() => {
+    isCompletedRef.current = isCompleted;
+  }, [isCompleted]);
+
+  useEffect(() => {
+    onProgressRef.current = onProgress;
+  }, [onProgress]);
+
+  useEffect(() => {
+    onSeekBlockedRef.current = onSeekBlocked;
+  }, [onSeekBlocked]);
+
+  const emitProgress = useCallback((event, pos) => {
+    if (!onProgressRef.current) return;
+    lastHeartbeatSentRef.current = Date.now();
+    onProgressRef.current({
+      event,
+      positionSeconds: Math.max(0, Number(pos) || 0),
+    });
+  }, []);
 
   // 1. Resolve encrypted token in memory
   useEffect(() => {
@@ -86,16 +124,42 @@ export default function ProtectedVideoPlayer({
         events: {
           onReady: (event) => {
             setDuration(event.target.getDuration());
-            if (initialPosition > 0) {
-              event.target.seekTo(initialPosition, true);
+            const startAt = initialPosRef.current || 0;
+            if (startAt > 0) {
+              event.target.seekTo(startAt, true);
+              lastValidTimeRef.current = startAt;
             }
           },
           onStateChange: (event) => {
+            const currentPos =
+              playerRef.current && playerRef.current.getCurrentTime
+                ? playerRef.current.getCurrentTime()
+                : lastValidTimeRef.current;
+
             // YT.PlayerState.PLAYING === 1, PAUSED === 2, ENDED === 0
             if (event.data === 1) {
+              const wasPlaying = isPlayingRef.current;
+              isPlayingRef.current = true;
               setIsPlaying(true);
-            } else if (event.data === 2 || event.data === 0) {
+              if (!wasPlaying) {
+                lastValidTimeRef.current = currentPos;
+                emitProgress('start', currentPos);
+              }
+            } else if (event.data === 2) {
+              const wasPlaying = isPlayingRef.current;
+              isPlayingRef.current = false;
               setIsPlaying(false);
+              if (wasPlaying) {
+                emitProgress('pause', currentPos);
+              }
+            } else if (event.data === 0) {
+              isPlayingRef.current = false;
+              setIsPlaying(false);
+              const totalDur =
+                playerRef.current && playerRef.current.getDuration
+                  ? playerRef.current.getDuration()
+                  : currentPos;
+              emitProgress('ended', totalDur || currentPos);
             }
           },
         },
@@ -113,24 +177,39 @@ export default function ProtectedVideoPlayer({
         playerRef.current.destroy();
       }
     };
-  }, [videoId, initialPosition]);
+  }, [videoId, emitProgress]);
 
-  // 3. Periodic Progress Tracker (Every 1 second update UI, every 10s notify parent)
+  // 3. Anti-skip Enforcement & Verified Heartbeat Tracker (1s poll, 10s heartbeat)
   useEffect(() => {
     const interval = setInterval(() => {
       if (playerRef.current && playerRef.current.getCurrentTime && isPlaying) {
         const time = playerRef.current.getCurrentTime();
+        const allowedCeiling = Math.max(maxWatchedRef.current, localReachedRef.current);
+
+        // Guard against direct iframe/console seek skipping ahead of watched frontier
+        if (!isCompletedRef.current && time - lastValidTimeRef.current > playbackRateRef.current * 5 + 3 && time > allowedCeiling + 3) {
+          const snapBack = Math.max(allowedCeiling, lastValidTimeRef.current);
+          playerRef.current.seekTo(snapBack, true);
+          setCurrentTime(snapBack);
+          onSeekBlockedRef.current?.();
+          return;
+        }
+
+        lastValidTimeRef.current = time;
+        if (time > localReachedRef.current) {
+          localReachedRef.current = time;
+        }
         setCurrentTime(time);
 
-        // Every 10 seconds report progress
-        if (Math.floor(time) % 10 === 0 && onProgress) {
-          onProgress({ lastPositionSeconds: Math.floor(time), watchTimeSeconds: Math.floor(time) });
+        // Send verified heartbeat every 10 seconds of real playback
+        if (Date.now() - lastHeartbeatSentRef.current >= 10000) {
+          emitProgress('heartbeat', time);
         }
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isPlaying, onProgress]);
+  }, [isPlaying, emitProgress]);
 
   // 4. Focus Lockdown & Tab Blur Security
   useEffect(() => {
@@ -199,18 +278,42 @@ export default function ProtectedVideoPlayer({
   };
 
   const handleSeek = (e) => {
-    const newTime = parseFloat(e.target.value);
-    setCurrentTime(newTime);
+    const requestedTime = parseFloat(e.target.value);
+    const allowedCeiling = Math.max(maxWatchedRef.current, localReachedRef.current);
+
+    let targetTime = requestedTime;
+    if (!isCompletedRef.current && requestedTime > allowedCeiling) {
+      targetTime = allowedCeiling;
+      onSeekBlockedRef.current?.();
+    }
+
+    lastValidTimeRef.current = targetTime;
+    setCurrentTime(targetTime);
     if (playerRef.current && playerRef.current.seekTo) {
-      playerRef.current.seekTo(newTime, true);
+      playerRef.current.seekTo(targetTime, true);
+    }
+    if (isPlayingRef.current) {
+      emitProgress('start', targetTime);
     }
   };
 
   const handleSkip = (seconds) => {
     if (!playerRef.current) return;
-    const newTime = Math.max(0, Math.min(duration, currentTime + seconds));
-    setCurrentTime(newTime);
-    playerRef.current.seekTo(newTime, true);
+    const requestedTime = Math.max(0, Math.min(duration, currentTime + seconds));
+    const allowedCeiling = Math.max(maxWatchedRef.current, localReachedRef.current);
+
+    let targetTime = requestedTime;
+    if (seconds > 0 && !isCompletedRef.current && requestedTime > allowedCeiling) {
+      targetTime = allowedCeiling;
+      onSeekBlockedRef.current?.();
+    }
+
+    lastValidTimeRef.current = targetTime;
+    setCurrentTime(targetTime);
+    playerRef.current.seekTo(targetTime, true);
+    if (isPlayingRef.current) {
+      emitProgress('start', targetTime);
+    }
   };
 
   const handleVolumeChange = (e) => {
@@ -238,6 +341,7 @@ export default function ProtectedVideoPlayer({
   };
 
   const handleSpeedChange = (rate) => {
+    playbackRateRef.current = rate;
     setPlaybackRate(rate);
     if (playerRef.current && playerRef.current.setPlaybackRate) {
       playerRef.current.setPlaybackRate(rate);

@@ -251,12 +251,21 @@ export default function AdminCoursesPage() {
 
     try {
       setSavingCourse(true);
-      const updated = await updateAdminCourse(editingCourse._id, courseFormData);
+      const payload = {
+        ...courseFormData,
+        offerEndsAt: courseFormData.offerEndsAt || null,
+        startDate: courseFormData.startDate || null,
+      };
+      const updated = await updateAdminCourse(editingCourse._id, payload);
       setCourses((prev) => prev.map((c) => (c._id === editingCourse._id ? updated : c)));
       setEditingCourse(null);
       addToast({ type: 'success', message: 'تم تحديث بيانات ومنهج المسار بنجاح' });
     } catch (err) {
-      addToast({ type: 'error', message: 'فشل تحديث بيانات المسار' });
+      const validationError = err.response?.data?.errors?.[0]?.message;
+      addToast({
+        type: 'error',
+        message: validationError ? `فشل تحديث بيانات المسار: ${validationError}` : 'فشل تحديث بيانات المسار',
+      });
     } finally {
       setSavingCourse(false);
     }

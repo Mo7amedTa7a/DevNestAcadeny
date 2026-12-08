@@ -4,7 +4,14 @@ const Enrollment = require('../enrollments/enrollments.model');
 const Course = require('../courses/courses.model');
 const { getCohortLeaderboard } = require('../leaderboard/leaderboard.service');
 const { AppError } = require('../../utils/AppError');
-const { generateVideoToken, verifyVideoToken: decryptToken } = require('../../utils/videoSecurity');
+const {
+  generateVideoToken,
+  verifyVideoToken: decryptToken,
+  generateWatchSessionToken,
+  verifyWatchSessionToken,
+  parseDurationToSeconds,
+  mergeWatchedRanges,
+} = require('../../utils/videoSecurity');
 const { ENROLLMENT_STATUS, ERROR_CODES } = require('../../utils/constants');
 
 /**
@@ -189,8 +196,15 @@ const getSecureLesson = async (studentId, lessonId, sessionId) => {
   // Look up student progress for this lesson
   const progress = await LessonProgress.findOne({ studentId, lessonId }).lean();
 
-  // 3. Generate secure video token (never exposes raw YouTube video ID in public payload)
+  // 3. Generate secure video token & watch-progress session token
   const videoToken = generateVideoToken(lesson.youtubeVideoId, studentId, sessionId);
+  const watchSessionToken = generateWatchSessionToken(studentId, lesson._id, sessionId);
+  const totalDurationSeconds = parseDurationToSeconds(lesson.duration);
+  const requiredWatchSeconds = Math.max(10, Math.floor(totalDurationSeconds * 0.9));
+  const verifiedWatchSeconds = progress?.watchTimeSeconds || 0;
+  const watchPercentage = progress?.isCompleted
+    ? 100
+    : Math.min(99, Math.round((verifiedWatchSeconds / requiredWatchSeconds) * 100));
 
   return {
     lesson: {
@@ -200,6 +214,7 @@ const getSecureLesson = async (studentId, lessonId, sessionId) => {
       moduleNumber: lesson.moduleNumber,
       order: lesson.order,
       duration: lesson.duration,
+      durationSeconds: totalDurationSeconds,
       description: lesson.description,
       resources: lesson.resources,
       courseId: lesson.courseId._id,
@@ -207,10 +222,14 @@ const getSecureLesson = async (studentId, lessonId, sessionId) => {
       cohortName: lesson.courseId.cohortName,
     },
     videoToken,
+    watchSessionToken,
     progress: {
       isCompleted: !!progress?.isCompleted,
       lastPositionSeconds: progress?.lastPositionSeconds || 0,
-      watchTimeSeconds: progress?.watchTimeSeconds || 0,
+      maxWatchedPosition: progress?.maxWatchedPosition || 0,
+      watchTimeSeconds: verifiedWatchSeconds,
+      requiredWatchSeconds,
+      watchPercentage,
     },
   };
 };
@@ -224,9 +243,15 @@ const resolveVideoToken = async (studentId, token, sessionId) => {
 };
 
 /**
- * Update lesson watch progress and mark as completed.
+ * Record verified video playback heartbeat and automatically mark lecture completed
+ * only once unique server-verified watch intervals reach >= 90% of lecture duration.
  */
-const updateLessonProgress = async (studentId, lessonId, { watchTimeSeconds, lastPositionSeconds, isCompleted }) => {
+const updateLessonProgress = async (
+  studentId,
+  lessonId,
+  sessionId,
+  { watchSessionToken, event = 'heartbeat', positionSeconds }
+) => {
   const lesson = await Lesson.findById(lessonId);
 
   if (!lesson) {
@@ -250,25 +275,84 @@ const updateLessonProgress = async (studentId, lessonId, { watchTimeSeconds, las
     throw new AppError('هذه المحاضرة غير متاحة حالياً', 403, ERROR_CODES.ENROLLMENT_FEATURE_DENIED);
   }
 
-  // Build update object
-  const updateData = {};
-  if (watchTimeSeconds !== undefined) updateData.watchTimeSeconds = watchTimeSeconds;
-  if (lastPositionSeconds !== undefined) updateData.lastPositionSeconds = lastPositionSeconds;
-  if (isCompleted !== undefined) {
-    updateData.isCompleted = isCompleted;
-    updateData.completedAt = isCompleted ? new Date() : null;
+  // Verify signed watch session token bound to student, lesson, and active auth session
+  const { nonce } = verifyWatchSessionToken(watchSessionToken, studentId, lessonId, sessionId);
+
+  const now = new Date();
+  const totalDurationSeconds = parseDurationToSeconds(lesson.duration);
+  const requiredWatchSeconds = Math.max(10, Math.floor(totalDurationSeconds * 0.9));
+  const clampedPos = Math.max(0, Math.min(totalDurationSeconds, Number(positionSeconds) || 0));
+
+  let progress = await LessonProgress.findOne({ studentId, lessonId });
+  if (!progress) {
+    progress = new LessonProgress({
+      studentId,
+      courseId,
+      lessonId,
+      watchedRanges: [],
+      maxWatchedPosition: 0,
+      watchTimeSeconds: 0,
+      lastPositionSeconds: clampedPos,
+      lastHeartbeatAt: now,
+      lastHeartbeatPosition: clampedPos,
+      activeWatchNonce: nonce,
+    });
   }
 
-  const progress = await LessonProgress.findOneAndUpdate(
-    { studentId, lessonId },
-    {
-      $set: {
-        ...updateData,
-        courseId,
-      },
-    },
-    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
-  );
+  // Reject parallel playback from an older tab/stream
+  if (event !== 'start' && progress.activeWatchNonce && progress.activeWatchNonce !== nonce) {
+    throw new AppError(
+      'تم فتح المحاضرة في نافذة أو جلسة أخرى، يرجى متابعة المشاهدة من الجلسة النشطة',
+      409,
+      ERROR_CODES.AUTH_FORBIDDEN
+    );
+  }
+
+  let ranges = Array.isArray(progress.watchedRanges)
+    ? progress.watchedRanges.map((r) => ({ start: r.start, end: r.end }))
+    : [];
+  let maxWatchedPosition = progress.maxWatchedPosition || 0;
+
+  if (event === 'start' || progress.activeWatchNonce !== nonce || !progress.lastHeartbeatAt) {
+    // Initialize/re-anchor heartbeat stream without granting any unverified jump
+    progress.activeWatchNonce = nonce;
+    progress.lastHeartbeatAt = now;
+    progress.lastHeartbeatPosition = clampedPos;
+  } else {
+    const wallElapsed = (now.getTime() - new Date(progress.lastHeartbeatAt).getTime()) / 1000;
+    const prevPos = progress.lastHeartbeatPosition ?? clampedPos;
+    const posDelta = clampedPos - prevPos;
+
+    // Cap single heartbeat window at 45s to prevent long idle-tab exploits
+    const cappedWall = Math.min(Math.max(0, wallElapsed), 45);
+    // Max allowed playback speed is 2x (+ tiny drift/network margin)
+    const maxAllowedDelta = cappedWall * 2.05 + 2.5;
+
+    if (wallElapsed >= 1 && posDelta > 0 && posDelta <= maxAllowedDelta) {
+      ranges.push({ start: prevPos, end: clampedPos });
+      maxWatchedPosition = Math.max(maxWatchedPosition, clampedPos);
+    }
+
+    progress.lastHeartbeatAt = now;
+    progress.lastHeartbeatPosition = clampedPos;
+  }
+
+  const { merged, totalSeconds } = mergeWatchedRanges(ranges);
+  progress.watchedRanges = merged;
+  progress.watchTimeSeconds = totalSeconds;
+  progress.maxWatchedPosition = maxWatchedPosition;
+  progress.lastPositionSeconds = clampedPos;
+
+  const wasCompleted = !!progress.isCompleted;
+  const reachedThreshold = totalSeconds >= requiredWatchSeconds;
+  const justCompleted = !wasCompleted && reachedThreshold;
+
+  if (wasCompleted || reachedThreshold) {
+    progress.isCompleted = true;
+    progress.completedAt = progress.completedAt || now;
+  }
+
+  await progress.save();
 
   // Recalculate course completion percentage
   const [totalPublished, completedCount] = await Promise.all([
@@ -279,9 +363,17 @@ const updateLessonProgress = async (studentId, lessonId, { watchTimeSeconds, las
   const progressPercentage =
     totalPublished > 0 ? Math.round((completedCount / totalPublished) * 100) : 0;
 
+  const watchPercentage = progress.isCompleted
+    ? 100
+    : Math.min(99, Math.round((totalSeconds / requiredWatchSeconds) * 100));
+
   return {
     progress,
     progressPercentage,
+    verifiedWatchSeconds: totalSeconds,
+    requiredWatchSeconds,
+    watchPercentage,
+    justCompleted,
   };
 };
 

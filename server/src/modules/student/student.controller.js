@@ -35,6 +35,7 @@ const updateLessonProgress = asyncHandler(async (req, res) => {
   const data = await studentService.updateLessonProgress(
     req.user.id,
     req.params.id,
+    req.user.sessionId,
     req.body
   );
   sendSuccess(res, 'Lesson progress updated', data);

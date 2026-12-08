@@ -1,5 +1,13 @@
 const mongoose = require('mongoose');
 
+const watchedRangeSchema = new mongoose.Schema(
+  {
+    start: { type: Number, required: true, min: 0 },
+    end: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
 const lessonProgressSchema = new mongoose.Schema(
   {
     studentId: {
@@ -31,6 +39,26 @@ const lessonProgressSchema = new mongoose.Schema(
     lastPositionSeconds: {
       type: Number,
       default: 0,
+    },
+    maxWatchedPosition: {
+      type: Number,
+      default: 0,
+    },
+    watchedRanges: {
+      type: [watchedRangeSchema],
+      default: [],
+    },
+    lastHeartbeatAt: {
+      type: Date,
+      default: null,
+    },
+    lastHeartbeatPosition: {
+      type: Number,
+      default: null,
+    },
+    activeWatchNonce: {
+      type: String,
+      default: null,
     },
     completedAt: {
       type: Date,

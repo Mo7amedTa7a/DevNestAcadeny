@@ -266,6 +266,21 @@
     padding: var(--space-2) var(--space-2);
   }
 
+  .controlsRow {
+    gap: var(--space-1);
+  }
+
+  .controlBtn {
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+
+  .centerPlayBtn {
+    width: 50px;
+    height: 50px;
+    font-size: var(--text-xl);
+  }
+
   .timeDisplay {
     font-size: 11px;
   }
