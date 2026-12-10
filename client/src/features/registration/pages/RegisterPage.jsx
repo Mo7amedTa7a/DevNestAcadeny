@@ -628,7 +628,7 @@ export default function RegisterPage() {
                       : `رسوم المعسكر ${displayPrice.toLocaleString()} ${selectedCourse?.currency || 'ج.م'} شاملة المشاريع والمتابعة`}
                   </strong>
                   <span>
-                    {selectedCourse?.offerNote || 'متاح تقسيط على دفعتين بدون فوائد + ضمان استرداد 7 أيام.'}
+                    {selectedCourse?.offerNote || 'متاح تقسيط على دفعتين بدون فوائد + ضمان استرداد'}
                   </span>
                 </div>
               </div>
@@ -763,7 +763,7 @@ export default function RegisterPage() {
                           </span>
                           <span className={styles.offerPerkChip}>
                             <ShieldCheck size={12} />
-                            <span>ضمان استرداد 7 أيام</span>
+                            <span>ضمان استرداد</span>
                           </span>
                         </div>
                       </div>
