@@ -19,11 +19,7 @@ import {
   Sparkles,
   Tag,
   Share2,
-  Copy,
   Plus,
-  Percent,
-  ShieldCheck,
-  PhoneCall,
 } from 'lucide-react';
 import { Card, Badge, Button, Input, Modal } from '@/components/ui';
 import { useToast } from '@/components/ui/Toast';

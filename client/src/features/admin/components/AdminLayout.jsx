@@ -9,6 +9,7 @@ import {
   FileQuestion,
   GraduationCap,
   UserCheck,
+  Gift,
 } from 'lucide-react';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -89,6 +90,7 @@ export default function AdminLayout() {
     { label: 'المدربون والمسارات', path: '/admin/instructors', icon: <UserCheck size={18} /> },
     { label: 'المسارات والإعلانات', path: '/admin/courses', icon: <Megaphone size={18} /> },
     { label: 'المتقدمين والمدفوعات', path: '/admin/applicants', icon: <Users size={18} /> },
+    { label: 'التسويق وأكواد الدعوة', path: '/admin/referrals', icon: <Gift size={18} /> },
     { label: 'إدارة المحاضرات', path: '/admin/lessons', icon: <Video size={18} /> },
     { label: 'المهام ومراجعة الكود', path: '/admin/tasks', icon: <ClipboardCheck size={18} /> },
     { label: 'الاختبارات والكويزات', path: '/admin/exams', icon: <FileQuestion size={18} /> },

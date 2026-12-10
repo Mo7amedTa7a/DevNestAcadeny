@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ShieldAlert, CheckCircle2, XCircle, Lock, AlertTriangle } from 'lucide-react';
-import { Modal, Badge, Button } from '@/components/ui';
+import { Modal, Badge } from '@/components/ui';
 import { getAssessmentAttempts } from '../api/assessmentsAdmin.api';
 import { useToast } from '@/components/ui/Toast';
 import styles from './ExamAttemptsDrawer.module.css';

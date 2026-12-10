@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { CheckCircle2, ClipboardList, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, ClipboardList } from 'lucide-react';
 import { Modal, Button, Input, Badge } from '@/components/ui';
 import { submitRegistration } from '../api/registration.api';
 import { useToast } from '@/components/ui/Toast';
@@ -12,6 +12,15 @@ import styles from './RegistrationModal.module.css';
 export default function RegistrationModal({ isOpen, onClose, course, courses = [] }) {
   const { addToast } = useToast();
 
+  const initialRef = (() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      return (p.get('ref') || p.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 40);
+    } catch {
+      return '';
+    }
+  })();
+
   const [selectedCourseId, setSelectedCourseId] = useState(course?._id || '');
   const [formData, setFormData] = useState({
     fullName: '',
@@ -21,7 +30,8 @@ export default function RegistrationModal({ isOpen, onClose, course, courses = [
     background: '',
     experienceLevel: 'beginner',
     goals: '',
-    referralSource: 'social_media',
+    referralSource: initialRef ? 'friend' : 'social_media',
+    referralCode: initialRef,
   });
 
   const [errors, setErrors] = useState({});
@@ -72,6 +82,11 @@ export default function RegistrationModal({ isOpen, onClose, course, courses = [
       errs.courseId = 'يرجى اختيار المسار التدريبي';
     }
 
+    const refClean = (formData.referralCode || '').trim().toUpperCase();
+    if (refClean && !/^[A-Z0-9_-]{2,40}$/.test(refClean)) {
+      errs.referralCode = 'كود الدعوة يجب أن يكون بحروف إنجليزية وأرقام فقط (بدون مسافات)';
+    }
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -92,6 +107,7 @@ export default function RegistrationModal({ isOpen, onClose, course, courses = [
         experienceLevel: formData.experienceLevel,
         goals: formData.goals.trim(),
         referralSource: formData.referralSource,
+        referralCode: (formData.referralCode || '').trim().toUpperCase(),
       };
 
       const res = await submitRegistration(payload);
@@ -121,7 +137,8 @@ export default function RegistrationModal({ isOpen, onClose, course, courses = [
       background: '',
       experienceLevel: 'beginner',
       goals: '',
-      referralSource: 'social_media',
+      referralSource: initialRef ? 'friend' : 'social_media',
+      referralCode: initialRef,
     });
     setErrors({});
     onClose();
@@ -348,6 +365,15 @@ export default function RegistrationModal({ isOpen, onClose, course, courses = [
               <option value="other">أخرى</option>
             </select>
           </div>
+
+          <Input
+            label="كود الدعوة / المسوّق (اختياري)"
+            placeholder="مثال: AHMED10 أو DN-FE-26-001"
+            dir="ltr"
+            value={formData.referralCode}
+            onChange={(e) => handleChange('referralCode', e.target.value.toUpperCase())}
+            error={errors.referralCode}
+          />
 
           {/* Submit Actions */}
           <div className={styles.actions}>

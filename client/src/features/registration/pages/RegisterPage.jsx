@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   CheckCircle2,
   Clock,
@@ -28,6 +28,7 @@ import {
   ArrowUp,
   Sun,
   Moon,
+  Gift,
 } from 'lucide-react';
 import { Logo, PillCTA, Skeleton, CourseVisualBanner } from '@/components/ui';
 import { useTheme } from '@/app/ThemeContext';
@@ -69,8 +70,15 @@ const TRACK_SELECT_LABEL = {
 export default function RegisterPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { addToast } = useToast();
   const { theme, toggleTheme } = useTheme();
+
+  const urlReferralCode = (searchParams.get('ref') || searchParams.get('code') || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 40);
 
   const [courses, setCourses] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState(null);
@@ -78,6 +86,8 @@ export default function RegisterPage() {
 
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [copiedShareUrl, setCopiedShareUrl] = useState(false);
+  const [activeInfoTab, setActiveInfoTab] = useState('offer'); // 'offer' | 'tech' | 'support'
+  const [expandedModuleIdx, setExpandedModuleIdx] = useState(0);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -87,7 +97,16 @@ export default function RegisterPage() {
     experienceLevel: 'beginner',
     goals: '',
     paymentMethod: 'vodafone_cash',
+    referralCode: urlReferralCode,
   });
+
+  useEffect(() => {
+    if (urlReferralCode) {
+      setFormData((prev) =>
+        prev.referralCode ? prev : { ...prev, referralCode: urlReferralCode }
+      );
+    }
+  }, [urlReferralCode]);
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,7 +170,10 @@ export default function RegisterPage() {
         } catch { }
       }
       setSelectedCourse(course);
-      navigate(`/register/${course.slug}`, { replace: true });
+      const refSuffix = formData.referralCode.trim()
+        ? `?ref=${encodeURIComponent(formData.referralCode.trim().toUpperCase())}`
+        : '';
+      navigate(`/register/${course.slug}${refSuffix}`, { replace: true });
     }
   };
 
@@ -187,6 +209,11 @@ export default function RegisterPage() {
       errs.course = 'يرجى اختيار المسار التدريبي';
     }
 
+    const refClean = formData.referralCode.trim().toUpperCase();
+    if (refClean && !/^[A-Z0-9_-]{2,40}$/.test(refClean)) {
+      errs.referralCode = 'كود الدعوة يجب أن يكون بحروف إنجليزية وأرقام فقط (من حرفين على الأقل وبدون مسافات)';
+    }
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -215,7 +242,10 @@ export default function RegisterPage() {
         goals: formData.goals.trim(),
         preferredPaymentMethod: formData.paymentMethod,
         background: `طريقة الدفع المفضلة: ${formData.paymentMethod}`,
-        referralSource: 'social_media_registration_page',
+        referralSource: formData.referralCode.trim()
+          ? 'referral_code'
+          : 'social_media_registration_page',
+        referralCode: formData.referralCode.trim().toUpperCase(),
       };
 
       const res = await submitRegistration(payload);
@@ -291,10 +321,11 @@ export default function RegisterPage() {
 
   // Dynamic SEO and Social Share Data
   const isFrontEnd = selectedCourse?.slug === 'frontend-development';
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/register/${selectedCourse?.slug || 'frontend-development'}`
-      : `https://devnest.academy/register/${selectedCourse?.slug || 'frontend-development'}`;
+  const siteOrigin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : 'https://dev-nest-academy.vercel.app';
+  const shareUrl = `${siteOrigin}/register/${selectedCourse?.slug || 'frontend-development'}`;
 
   const pageTitle = isFrontEnd
     ? 'سجّل الآن في معسكر تطوير الواجهات الأمامية (Front-End Bootcamp) | DevNest Academy'
@@ -346,8 +377,8 @@ export default function RegisterPage() {
       provider: {
         '@type': 'EducationalOrganization',
         name: 'DevNest Academy',
-        url: 'https://devnest.academy',
-        logo: 'https://devnest.academy/logo.png',
+        url: siteOrigin,
+        logo: `${siteOrigin}/logo.png`,
       },
       educationalCredentialAwarded: 'شهادة اجتياز وتخرج معتمدة برقم تسلسلي وكود تحقق إلكتروني',
       timeRequired: isFrontEnd ? 'P4M' : 'P3M',
@@ -372,8 +403,8 @@ export default function RegisterPage() {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: 'https://devnest.academy' },
-      { '@type': 'ListItem', position: 2, name: 'المسارات الهندسية', item: 'https://devnest.academy/#tracks' },
+      { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: siteOrigin },
+      { '@type': 'ListItem', position: 2, name: 'المسارات الهندسية', item: `${siteOrigin}/#tracks` },
       { '@type': 'ListItem', position: 3, name: selectedCourse?.title || 'التسجيل في المعسكر', item: shareUrl },
     ],
   };
@@ -513,6 +544,14 @@ export default function RegisterPage() {
                   )}
                 </span>
               </div>
+              {formData.referralCode.trim() && (
+                <div className={styles.appInfoRow}>
+                  <span className={styles.appInfoLabel}>كود الدعوة / التسويق:</span>
+                  <span className={styles.appInfoVal}>
+                    <code dir="ltr">{formData.referralCode.trim().toUpperCase()}</code>
+                  </span>
+                </div>
+              )}
               <div className={styles.appInfoRow}>
                 <span className={styles.appInfoLabel}>كود الطلب:</span>
                 <span className={styles.appInfoVal}>
@@ -571,6 +610,39 @@ export default function RegisterPage() {
           </div>
         ) : (
           <>
+            {/* Prominent Offer Spotlight Strip (Focuses user attention immediately on offers & perks) */}
+            <div className={`${styles.offerSpotlight} noise-surface`}>
+              <div className={styles.offerSpotlightStart}>
+                <span className={styles.offerSpotlightPill}>
+                  <Sparkles size={14} />
+                  <span>
+                    {hasOffer
+                      ? `${selectedCourse?.offerBadge || 'عرض الحجز المبكر'}${discountPercent > 0 ? ` • خصم ${discountPercent}%` : ''}`
+                      : 'عرض الدفعة الأولى 2026'}
+                  </span>
+                </span>
+                <div className={styles.offerSpotlightText}>
+                  <strong>
+                    {hasOffer && savingsAmount > 0
+                      ? `وفّر ${savingsAmount.toLocaleString()} ج.م واحجز مقعدك بـ ${displayPrice.toLocaleString()} ج.م بدلاً من ${originalPrice.toLocaleString()} ج.م`
+                      : `رسوم المعسكر ${displayPrice.toLocaleString()} ${selectedCourse?.currency || 'ج.م'} شاملة المشاريع والمتابعة`}
+                  </strong>
+                  <span>
+                    {selectedCourse?.offerNote || 'متاح تقسيط على دفعتين بدون فوائد + ضمان استرداد 7 أيام.'}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleScrollToForm}
+                className={styles.offerSpotlightCta}
+              >
+                <span>احجز بالعرض الآن</span>
+                <ArrowUpLeft size={15} />
+              </button>
+            </div>
+
             <div className={styles.layoutGrid}>
               {/* ===== START COLUMN: Track Info & Pricing Bento ===== */}
               <div className={styles.infoColumn}>
@@ -648,21 +720,23 @@ export default function RegisterPage() {
                         )}
                       </div>
 
-                      {/* Dynamic Pricing Bento */}
-                      <div className={styles.pricingBox}>
-                        {hasOffer && (
-                          <div className={styles.offerBadgeRow}>
-                            <span className={styles.offerBadge}>
-                              <Sparkles size={13} />
-                              <span>{selectedCourse.offerBadge || 'خصم الحجز المبكر'}</span>
+                      {/* Dynamic Offer & Pricing Bento (Always Prominent) */}
+                      <div className={`${styles.pricingBox} ${hasOffer ? styles['pricingBox--featured'] : ''}`}>
+                        <div className={styles.offerBadgeRow}>
+                          <span className={styles.offerBadge}>
+                            <Sparkles size={13} />
+                            <span>
+                              {hasOffer
+                                ? selectedCourse.offerBadge || 'عرض الحجز المبكر'
+                                : 'رسوم المعسكر'}
                             </span>
-                            {savingsAmount > 0 && (
-                              <span className={styles.savingsBadge}>
-                                وفر {savingsAmount.toLocaleString()} ج.م ({discountPercent}%)
-                              </span>
-                            )}
-                          </div>
-                        )}
+                          </span>
+                          {hasOffer && savingsAmount > 0 && (
+                            <span className={styles.savingsBadge}>
+                              وفّر {savingsAmount.toLocaleString()} ج.م ({discountPercent}%)
+                            </span>
+                          )}
+                        </div>
 
                         <div className={styles.priceDisplayRow}>
                           <div className={styles.priceValueGroup}>
@@ -682,109 +756,144 @@ export default function RegisterPage() {
                           )}
                         </div>
 
-                        <div className={styles.offerNote}>
-                          <Zap size={13} />
-                          <span>
-                            {selectedCourse?.offerNote || 'عرض سارٍ للدفعة الأولى أو حتى اكتمال المقاعد.'}
+                        <div className={styles.offerPerksStrip}>
+                          <span className={styles.offerPerkChip}>
+                            <Zap size={12} />
+                            <span>تقسيط على دفعتين</span>
+                          </span>
+                          <span className={styles.offerPerkChip}>
+                            <ShieldCheck size={12} />
+                            <span>ضمان استرداد 7 أيام</span>
                           </span>
                         </div>
                       </div>
 
-                      {/* Tech Stack */}
-                      {techStack.length > 0 && (
-                        <div className={styles.techStackBox}>
-                          <span className={styles.stackTitle}>التقنيات المشمولة:</span>
-                          <div className={styles.stackTags} dir="rtl">
-                            {techStack.map((tech, i) => (
-                              <span key={i} className={styles.stackTag} dir="ltr">
-                                {tech}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Key Features Checklist */}
-                      <div className={styles.featuresBox}>
-                        <ul className={styles.featureList}>
-                          {featuresList.slice(0, 4).map((feat, index) => (
-                            <li key={index} className={styles.featureItem}>
-                              <span className={styles.checkDisc}>
-                                <Check size={13} strokeWidth={2.6} />
-                              </span>
-                              <span>{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {/* Compact Guarantee & Advisor Strip */}
-                      <div className={styles.trustAdvisorCard}>
-                        <div className={styles.guaranteeRow}>
-                          <ShieldCheck size={18} className={styles.guaranteeIcon} />
-                          <span>
-                            {selectedCourse?.guaranteeText ||
-                              'ضمان استرداد كامل المصروفات خلال أول 7 أيام.'}
-                          </span>
-                        </div>
-                        <div className={styles.advisorRow}>
-                          <span className={styles.advisorNumber}>
-                            <PhoneCall size={14} />
-                            <span>للاستفسار:</span>
-                            <bdi dir="ltr">+20 101 417 6434</bdi>
-                          </span>
-                          <a
-                            href={whatsappInquiryUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.advisorBtn}
-                          >
-                            <MessageCircle size={14} />
-                            <span>واتساب</span>
-                          </a>
-                        </div>
-                      </div>
-
-                      {/* Compact Social Share Row */}
-                      <div className={styles.sharePromoCard}>
-                        <span className={styles.sharePromoLabel}>
-                          <Share2 size={14} />
-                          <span>شارك رابط التسجيل:</span>
-                        </span>
-                        <div className={styles.sharePillsRow}>
-                          <a
-                            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`${styles.sharePill} ${styles['sharePill--whatsapp']}`}
-                          >
-                            واتساب
-                          </a>
-                          <a
-                            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`${styles.sharePill} ${styles['sharePill--facebook']}`}
-                          >
-                            فيسبوك
-                          </a>
-                          <a
-                            href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`${styles.sharePill} ${styles['sharePill--linkedin']}`}
-                          >
-                            LinkedIn
-                          </a>
+                      {/* Compact Interactive Tabs (Prevents Information Overload) */}
+                      <div className={styles.infoTabsWrapper}>
+                        <div className={styles.infoTabsBar} role="tablist">
                           <button
                             type="button"
-                            onClick={handleCopyShareLink}
-                            className={`${styles.sharePill} ${styles['sharePill--copy']}`}
+                            role="tab"
+                            aria-selected={activeInfoTab === 'offer'}
+                            className={`${styles.infoTabBtn} ${activeInfoTab === 'offer' ? styles['infoTabBtn--active'] : ''}`}
+                            onClick={() => setActiveInfoTab('offer')}
                           >
-                            {copiedShareUrl ? <Check size={12} /> : <Copy size={12} />}
-                            <span>{copiedShareUrl ? 'تم النسخ' : 'نسخ'}</span>
+                            المزايا والعرض
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeInfoTab === 'tech'}
+                            className={`${styles.infoTabBtn} ${activeInfoTab === 'tech' ? styles['infoTabBtn--active'] : ''}`}
+                            onClick={() => setActiveInfoTab('tech')}
+                          >
+                            التقنيات ({techStack.length})
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeInfoTab === 'support'}
+                            className={`${styles.infoTabBtn} ${activeInfoTab === 'support' ? styles['infoTabBtn--active'] : ''}`}
+                            onClick={() => setActiveInfoTab('support')}
+                          >
+                            استشارة ومشاركة
                           </button>
                         </div>
+
+                        {activeInfoTab === 'offer' && (
+                          <div className={styles.infoTabPanel}>
+                            <ul className={styles.featureList}>
+                              {featuresList.slice(0, 4).map((feat, index) => (
+                                <li key={index} className={styles.featureItem}>
+                                  <span className={styles.checkDisc}>
+                                    <Check size={13} strokeWidth={2.6} />
+                                  </span>
+                                  <span>{feat}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <div className={styles.guaranteeRow}>
+                              <ShieldCheck size={16} className={styles.guaranteeIcon} />
+                              <span>
+                                {selectedCourse?.guaranteeText ||
+                                  'ضمان استرداد كامل المصروفات خلال أول 7 أيام.'}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {activeInfoTab === 'tech' && (
+                          <div className={styles.infoTabPanel}>
+                            {techStack.length > 0 && (
+                              <div className={styles.stackTags} dir="rtl">
+                                {techStack.map((tech, i) => (
+                                  <span key={i} className={styles.stackTag} dir="ltr">
+                                    {tech}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <p className={styles.tabMicroNote}>
+                              تطبيق عملي وبناء مشاريع حقيقية تضاف مباشرة إلى GitHub والبورتفوليو الشخصي.
+                            </p>
+                          </div>
+                        )}
+
+                        {activeInfoTab === 'support' && (
+                          <div className={styles.infoTabPanel}>
+                            <div className={styles.advisorRow}>
+                              <span className={styles.advisorNumber}>
+                                <PhoneCall size={14} />
+                                <span>مستشار القبول:</span>
+                                <bdi dir="ltr">+20 101 417 6434</bdi>
+                              </span>
+                              <a
+                                href={whatsappInquiryUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.advisorBtn}
+                              >
+                                <MessageCircle size={14} />
+                                <span>تحدث واتساب</span>
+                              </a>
+                            </div>
+
+                            <div className={styles.sharePillsRow}>
+                              <a
+                                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`${styles.sharePill} ${styles['sharePill--whatsapp']}`}
+                              >
+                                واتساب
+                              </a>
+                              <a
+                                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`${styles.sharePill} ${styles['sharePill--facebook']}`}
+                              >
+                                فيسبوك
+                              </a>
+                              <a
+                                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`${styles.sharePill} ${styles['sharePill--linkedin']}`}
+                              >
+                                LinkedIn
+                              </a>
+                              <button
+                                type="button"
+                                onClick={handleCopyShareLink}
+                                className={`${styles.sharePill} ${styles['sharePill--copy']}`}
+                              >
+                                {copiedShareUrl ? <Check size={12} /> : <Copy size={12} />}
+                                <span>{copiedShareUrl ? 'تم النسخ' : 'نسخ'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -943,6 +1052,40 @@ export default function RegisterPage() {
                       </div>
                     </div>
 
+                    {/* Optional Marketing / Friend Referral Code */}
+                    <div className={styles.inputGroup}>
+                      <div className={styles.referralLabelRow}>
+                        <label htmlFor="reg-referralCode" className={styles.label}>
+                          <Gift size={14} className={styles.referralIcon} />
+                          <span>كود الدعوة أو المسوّق (اختياري)</span>
+                        </label>
+                        {urlReferralCode && formData.referralCode === urlReferralCode && (
+                          <span className={styles.referralAutoBadge}>تم تطبيقه من الرابط ✓</span>
+                        )}
+                      </div>
+                      <input
+                        id="reg-referralCode"
+                        name="referralCode"
+                        type="text"
+                        dir="ltr"
+                        maxLength={40}
+                        className={`${styles.inputField} ${styles.referralInput} ${
+                          errors.referralCode ? styles['inputField--error'] : ''
+                        }`}
+                        placeholder="مثال: AHMED10 أو DN-FE-26-001"
+                        value={formData.referralCode}
+                        onChange={(e) =>
+                          handleInputChange('referralCode', e.target.value.toUpperCase())
+                        }
+                      />
+                      <span className={styles.referralHint}>
+                        لو جاي عن طريق مسوّق أو صديق ليك اكتب الكود بتاعه هنا (يمكن تركه فارغاً).
+                      </span>
+                      {errors.referralCode && (
+                        <span className={styles.errorText}>{errors.referralCode}</span>
+                      )}
+                    </div>
+
                     {/* Preferred Payment Method */}
                     <div className={styles.inputGroup}>
                       <span className={styles.label}>طريقة الدفع المفضلة</span>
@@ -994,7 +1137,7 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* ===== FULL CURRICULUM BREAKDOWN (Clean Route Bento Grid) ===== */}
+            {/* ===== COLLAPSIBLE CURRICULUM ACCORDION (Clean, Zero Wall-of-Text) ===== */}
             {modules.length > 0 && (
               <section id="curriculum-breakdown" className={styles.curriculumSection}>
                 <div className={styles.curriculumSectionHeader}>
@@ -1005,53 +1148,84 @@ export default function RegisterPage() {
                   <h2 className={styles.curriculumHeading}>
                     مراحل المعسكر ({modules.length} مراحل عملية)
                   </h2>
+                  <p className={styles.curriculumSub}>
+                    اضغط على أي مرحلة لعرض المواضيع والمشروع العملي الخاص بها.
+                  </p>
                 </div>
 
-                <div className={styles.modulesDetailedGrid}>
+                <div className={styles.modulesAccordion}>
                   {modules.map((mod, idx) => {
                     const modTitleParts = splitBidiTitle(mod.title);
+                    const isExpanded = expandedModuleIdx === idx;
                     return (
-                      <article key={idx} className={`${styles.moduleDetailedCard} noise-surface`}>
-                        <div className={styles.moduleCardTop}>
-                          <span className={styles.modulePhaseBadge}>
-                            المرحلة 0{mod.moduleNumber || idx + 1}
-                          </span>
-                          <span className={styles.moduleDurationBadge}>
-                            <Clock size={12} />
-                            <span>{mod.duration}</span>
-                          </span>
-                        </div>
-
-                        <h3 className={styles.moduleCardTitle}>
-                          <span>{modTitleParts.main}</span>
-                          {modTitleParts.paren && (
-                            <>
-                              {' '}
-                              <bdi dir="ltr">{modTitleParts.paren}</bdi>
-                            </>
-                          )}
-                        </h3>
-
-                        {mod.topics && mod.topics.length > 0 && (
-                          <ul className={styles.moduleTopicsList}>
-                            {mod.topics.map((topic, tIdx) => (
-                              <li key={tIdx} className={styles.moduleTopicItem}>
-                                <span className={styles.topicCheckDisc}>
-                                  <Check size={12} strokeWidth={2.6} />
-                                </span>
-                                <span>{topic}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-
-                        {mod.project && (
-                          <div className={styles.moduleProjectBox}>
-                            <span className={styles.projectBoxHeader}>
-                              <FolderGit2 size={13} />
-                              <span>مشروع المرحلة:</span>
+                      <article
+                        key={idx}
+                        className={`${styles.accordionCard} ${isExpanded ? styles['accordionCard--open'] : ''} noise-surface`}
+                      >
+                        <button
+                          type="button"
+                          className={styles.accordionTrigger}
+                          aria-expanded={isExpanded}
+                          onClick={() => setExpandedModuleIdx(isExpanded ? -1 : idx)}
+                        >
+                          <div className={styles.accordionHeadStart}>
+                            <span className={styles.modulePhaseBadge}>
+                              0{mod.moduleNumber || idx + 1}
                             </span>
-                            <p className={styles.projectBoxTitle}>{mod.project}</p>
+                            <div className={styles.accordionTitleGroup}>
+                              <h3 className={styles.moduleCardTitle}>
+                                <span>{modTitleParts.main}</span>
+                                {modTitleParts.paren && (
+                                  <>
+                                    {' '}
+                                    <bdi dir="ltr">{modTitleParts.paren}</bdi>
+                                  </>
+                                )}
+                              </h3>
+                              <span className={styles.accordionMetaLine}>
+                                <Clock size={12} />
+                                <span>{mod.duration}</span>
+                                {mod.project && (
+                                  <>
+                                    <span>•</span>
+                                    <FolderGit2 size={12} />
+                                    <span>يشمل مشروع عملي</span>
+                                  </>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+
+                          <ChevronDown
+                            size={18}
+                            className={`${styles.accordionChevron} ${isExpanded ? styles['accordionChevron--open'] : ''}`}
+                          />
+                        </button>
+
+                        {isExpanded && (
+                          <div className={styles.accordionBody}>
+                            {mod.topics && mod.topics.length > 0 && (
+                              <ul className={styles.moduleTopicsList}>
+                                {mod.topics.map((topic, tIdx) => (
+                                  <li key={tIdx} className={styles.moduleTopicItem}>
+                                    <span className={styles.topicCheckDisc}>
+                                      <Check size={12} strokeWidth={2.6} />
+                                    </span>
+                                    <span>{topic}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+
+                            {mod.project && (
+                              <div className={styles.moduleProjectBox}>
+                                <span className={styles.projectBoxHeader}>
+                                  <FolderGit2 size={13} />
+                                  <span>مشروع المرحلة:</span>
+                                </span>
+                                <p className={styles.projectBoxTitle}>{mod.project}</p>
+                              </div>
+                            )}
                           </div>
                         )}
                       </article>

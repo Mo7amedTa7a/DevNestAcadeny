@@ -8,7 +8,10 @@ import styles from './ProjectsShowcaseSection.module.css';
  * Sticky-Stacking Student Projects Showcase - Concise Visual-First Cards
  */
 export default function ProjectsShowcaseSection() {
-  const [sectionRef, isVisible] = useScrollReveal({ threshold: 0.06 });
+  const [sectionRef, isVisible] = useScrollReveal({
+    threshold: 0.02,
+    rootMargin: '0px 0px -20px 0px',
+  });
 
   const projects = [
     {
@@ -77,8 +80,9 @@ export default function ProjectsShowcaseSection() {
             return (
               <article
                 key={proj.indexLabel}
-                className={`${styles.stackCard} noise-surface`}
-                style={{ '--stack-index': idx }}
+                className={`${styles.stackCard} revealTarget noise-surface`}
+                data-visible={isVisible}
+                style={{ '--stack-index': idx, '--stagger': idx + 1 }}
               >
                 <span className={styles.cardWatermark} aria-hidden="true">
                   DEVNEST

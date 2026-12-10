@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, CreditCard, GraduationCap, Video, UserCheck, ClipboardCheck } from 'lucide-react';
+import { Users, CreditCard, GraduationCap, UserCheck, ClipboardCheck } from 'lucide-react';
 import { Card, Badge, Button, Skeleton } from '@/components/ui';
 import StatCard from '../components/StatCard';
 import { getAdminOverview } from '../api/admin.api';

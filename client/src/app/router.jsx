@@ -18,6 +18,7 @@ const AdminRoute = lazy(() => import('@/features/admin/components/AdminRoute'));
 const AdminLayout = lazy(() => import('@/features/admin/components/AdminLayout'));
 const AdminOverviewPage = lazy(() => import('@/features/admin/pages/AdminOverviewPage'));
 const AdminApplicantsPage = lazy(() => import('@/features/admin/pages/AdminApplicantsPage'));
+const AdminReferralsPage = lazy(() => import('@/features/admin/pages/AdminReferralsPage'));
 const AdminLessonsPage = lazy(() => import('@/features/admin/pages/AdminLessonsPage'));
 const AdminTasksPage = lazy(() => import('@/features/admin/pages/AdminTasksPage'));
 const AdminExamsPage = lazy(() => import('@/features/admin/pages/AdminExamsPage'));
@@ -77,6 +78,7 @@ export default function AppRouter() {
           <Route path="courses" element={<AdminCoursesPage />} />
           <Route path="instructors" element={<AdminInstructorsPage />} />
           <Route path="applicants" element={<AdminApplicantsPage />} />
+          <Route path="referrals" element={<AdminReferralsPage />} />
           <Route path="lessons" element={<AdminLessonsPage />} />
           <Route path="tasks" element={<AdminTasksPage />} />
           <Route path="exams" element={<AdminExamsPage />} />

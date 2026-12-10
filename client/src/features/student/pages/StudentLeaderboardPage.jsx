@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Trophy, Award, Crown, Medal } from 'lucide-react';
+import { Trophy, Crown, Medal } from 'lucide-react';
 import { Badge, Skeleton } from '@/components/ui';
 import SEO from '@/components/seo/SEO';
 import { useToast } from '@/components/ui/Toast';

@@ -12,6 +12,11 @@ const getApplicants = asyncHandler(async (req, res) => {
   sendSuccess(res, 'Applicants retrieved', data);
 });
 
+const getReferralAnalytics = asyncHandler(async (req, res) => {
+  const data = await adminService.getReferralAnalytics(req.query);
+  sendSuccess(res, 'Referral analytics retrieved', data);
+});
+
 const updateApplicantStatus = asyncHandler(async (req, res) => {
   const applicant = await adminService.updateApplicantStatus(req.params.id, req.body);
   sendSuccess(res, 'Applicant status updated successfully', { applicant });
@@ -164,6 +169,7 @@ const updateCourse = asyncHandler(async (req, res) => {
 module.exports = {
   getOverviewStats,
   getApplicants,
+  getReferralAnalytics,
   updateApplicantStatus,
   approvePayment,
   exportApplicantsCsv,

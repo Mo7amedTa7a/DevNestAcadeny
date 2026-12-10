@@ -59,6 +59,14 @@ const registrationSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    referralCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: [40, 'Referral code cannot exceed 40 characters'],
+      default: '',
+      index: true,
+    },
     paymentStatus: {
       type: String,
       enum: Object.values(PAYMENT_STATUS),

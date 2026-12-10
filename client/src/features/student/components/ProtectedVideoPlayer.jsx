@@ -47,7 +47,6 @@ export default function ProtectedVideoPlayer({
   const [showControls, setShowControls] = useState(true);
   const [controlsTimeout, setControlsTimeout] = useState(null);
   const [isTabBlurred, setIsTabBlurred] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     maxWatchedRef.current = Math.max(maxWatchedRef.current, maxWatchedPosition);
@@ -78,17 +77,12 @@ export default function ProtectedVideoPlayer({
   // 1. Resolve encrypted token in memory
   useEffect(() => {
     if (!videoToken) return;
-    setIsLoading(true);
-
     resolveVideoToken(videoToken)
       .then((res) => {
         setVideoId(res.videoId);
       })
       .catch((err) => {
         console.error('Failed to resolve video token', err);
-      })
-      .finally(() => {
-        setIsLoading(false);
       });
   }, [videoToken]);
 

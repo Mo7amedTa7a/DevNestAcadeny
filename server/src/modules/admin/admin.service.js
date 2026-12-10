@@ -79,7 +79,7 @@ const getOverviewStats = async () => {
 /**
  * Get paginated applicants with search and filter.
  */
-const getApplicants = async ({ status, paymentStatus, search, page = 1, limit = 20 }) => {
+const getApplicants = async ({ status, paymentStatus, referralCode, search, page = 1, limit = 20 }) => {
   const query = {};
 
   if (status && status !== 'all') {
@@ -90,12 +90,17 @@ const getApplicants = async ({ status, paymentStatus, search, page = 1, limit = 
     query.paymentStatus = paymentStatus;
   }
 
+  if (referralCode && referralCode.trim() && referralCode !== 'all') {
+    query.referralCode = referralCode.trim().toUpperCase();
+  }
+
   if (search && search.trim()) {
     const s = escapeRegex(search);
     query.$or = [
       { fullName: { $regex: s, $options: 'i' } },
       { email: { $regex: s, $options: 'i' } },
       { phone: { $regex: s, $options: 'i' } },
+      { referralCode: { $regex: s, $options: 'i' } },
     ];
   }
 
@@ -119,6 +124,82 @@ const getApplicants = async ({ status, paymentStatus, search, page = 1, limit = 
       limit: Number(limit),
       totalPages: Math.ceil(total / limit) || 1,
     },
+  };
+};
+
+/**
+ * Get referral/marketing analytics across all referral codes,
+ * and optionally list applicants for a selected code.
+ */
+const getReferralAnalytics = async ({ search = '', code = '' } = {}) => {
+  const matchStage = { referralCode: { $exists: true, $ne: '' } };
+  if (search && search.trim()) {
+    const s = escapeRegex(search.trim().toUpperCase());
+    matchStage.referralCode = { $regex: s, $options: 'i' };
+  }
+
+  const codes = await Registration.aggregate([
+    { $match: matchStage },
+    {
+      $group: {
+        _id: '$referralCode',
+        totalApplicants: { $sum: 1 },
+        paidApplicants: {
+          $sum: { $cond: [{ $eq: ['$paymentStatus', PAYMENT_STATUS.PAID] }, 1, 0] },
+        },
+        pendingApplicants: {
+          $sum: { $cond: [{ $ne: ['$paymentStatus', PAYMENT_STATUS.PAID] }, 1, 0] },
+        },
+        latestAt: { $max: '$createdAt' },
+        firstAt: { $min: '$createdAt' },
+      },
+    },
+    { $sort: { paidApplicants: -1, totalApplicants: -1, latestAt: -1 } },
+    {
+      $project: {
+        _id: 0,
+        code: '$_id',
+        totalApplicants: 1,
+        paidApplicants: 1,
+        pendingApplicants: 1,
+        latestAt: 1,
+        firstAt: 1,
+        conversionRate: {
+          $cond: [
+            { $gt: ['$totalApplicants', 0] },
+            { $round: [{ $multiply: [{ $divide: ['$paidApplicants', '$totalApplicants'] }, 100] }, 0] },
+            0,
+          ],
+        },
+      },
+    },
+  ]);
+
+  const totalReferred = codes.reduce((acc, c) => acc + c.totalApplicants, 0);
+  const totalPaid = codes.reduce((acc, c) => acc + c.paidApplicants, 0);
+  const overallConversionRate = totalReferred > 0 ? Math.round((totalPaid / totalReferred) * 100) : 0;
+
+  let selectedCodeApplicants = [];
+  if (code && code.trim()) {
+    selectedCodeApplicants = await Registration.find({
+      referralCode: code.trim().toUpperCase(),
+    })
+      .populate('courseId', 'title cohortName slug price currency')
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
+  }
+
+  return {
+    summary: {
+      totalCodes: codes.length,
+      totalReferred,
+      totalPaid,
+      pendingReferred: totalReferred - totalPaid,
+      conversionRate: overallConversionRate,
+    },
+    codes,
+    selectedCodeApplicants,
   };
 };
 
@@ -252,6 +333,9 @@ const exportApplicantsCsv = async (filters = {}) => {
   const query = {};
   if (filters.status && filters.status !== 'all') query.status = filters.status;
   if (filters.paymentStatus && filters.paymentStatus !== 'all') query.paymentStatus = filters.paymentStatus;
+  if (filters.referralCode && filters.referralCode !== 'all') {
+    query.referralCode = String(filters.referralCode).trim().toUpperCase();
+  }
 
   const applicants = await Registration.find(query)
     .populate('courseId', 'title cohortName price')
@@ -265,6 +349,7 @@ const exportApplicantsCsv = async (filters = {}) => {
     'الكورس',
     'الدفعة',
     'مستوى الخبرة',
+    'كود الدعوة / التسويق',
     'حالة الدفع',
     'حالة الطلب',
     'تاريخ التقديم',
@@ -277,6 +362,7 @@ const exportApplicantsCsv = async (filters = {}) => {
     sanitizeCsvCell(a.courseId?.title || ''),
     sanitizeCsvCell(a.courseId?.cohortName || ''),
     sanitizeCsvCell(a.experienceLevel || ''),
+    sanitizeCsvCell(a.referralCode || ''),
     sanitizeCsvCell(a.paymentStatus === PAYMENT_STATUS.PAID ? 'تم الدفع' : 'غير مدفوع'),
     sanitizeCsvCell(a.status),
     sanitizeCsvCell(new Date(a.createdAt).toLocaleDateString('ar-EG')),
@@ -968,6 +1054,7 @@ const updateCourse = async (courseId, data) => {
 module.exports = {
   getOverviewStats,
   getApplicants,
+  getReferralAnalytics,
   updateApplicantStatus,
   approvePaymentAndActivateStudent,
   exportApplicantsCsv,

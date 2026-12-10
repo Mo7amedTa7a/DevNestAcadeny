@@ -29,6 +29,7 @@ router.get('/overview', adminController.getOverviewStats);
 
 // Applicants & Registrations
 router.get('/registrations', adminController.getApplicants);
+router.get('/referrals', adminController.getReferralAnalytics);
 router.get('/registrations/export-csv', adminController.exportApplicantsCsv);
 router.patch(
   '/registrations/:id/status',

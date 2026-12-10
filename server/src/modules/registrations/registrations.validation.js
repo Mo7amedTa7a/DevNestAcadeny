@@ -34,6 +34,16 @@ const createRegistrationSchema = z.object({
   goals: z.string().max(500).optional().default(''),
   preferredPaymentMethod: z.string().max(50).optional().default('vodafone_cash'),
   referralSource: z.string().max(100).optional().default(''),
+  referralCode: z
+    .string()
+    .trim()
+    .max(40, 'كود الدعوة طويل جداً')
+    .transform((v) => v.toUpperCase())
+    .refine((v) => v === '' || /^[A-Z0-9_-]{2,40}$/.test(v), {
+      message: 'كود الدعوة يجب أن يحتوي على حروف إنجليزية وأرقام فقط (بدون مسافات)',
+    })
+    .optional()
+    .default(''),
 });
 
 module.exports = {

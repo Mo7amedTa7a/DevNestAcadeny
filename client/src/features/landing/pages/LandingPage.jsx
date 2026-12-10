@@ -92,20 +92,31 @@ export default function LandingPage() {
   };
 
   // Structured Data Schemas
+  const siteOrigin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : 'https://dev-nest-academy.vercel.app';
+
   const schemas = [
     {
       '@context': 'https://schema.org',
       '@type': 'EducationalOrganization',
       name: 'DevNest Academy',
-      url: 'https://devnest.academy',
-      logo: 'https://devnest.academy/logo.png',
+      url: siteOrigin,
+      logo: `${siteOrigin}/logo.png`,
       description:
         'أكاديمية تدريب هندسي متخصصة في إعداد مهندسي البرمجيات والذكاء الاصطناعي لسوق العمل: Front-End, Back-End, Full-Stack, AI & ML, Data Analysis, Software Testing.',
-      email: 'admissions@devnest.academy',
       sameAs: [
         'https://linkedin.com/company/devnest-academy',
         'https://github.com/devnest-academy',
       ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'DevNest Academy',
+      alternateName: ['ديف نيست أكاديمي', 'DevNest'],
+      url: siteOrigin,
     },
     {
       '@context': 'https://schema.org',
@@ -126,9 +137,9 @@ export default function LandingPage() {
   return (
     <>
       <SEO
-        title="DevNest Academy -معسكرات هندسة البرمجيات والذكاء الاصطناعي لسوق العمل"
+        title="DevNest Academy - معسكرات هندسة البرمجيات والذكاء الاصطناعي لسوق العمل"
         description="معسكرات تدريبية متخصصة خالية من الحشو النظري في: الواجهات الأمامية، الأنظمة الخلفية، الويب الشامل، الذكاء الاصطناعي، تحليل البيانات، واختبار البرمجيات مع مراجعات كود فردية 1:1."
-        canonicalUrl="https://devnest.academy"
+        canonicalUrl={siteOrigin}
         schemas={schemas}
       />
 

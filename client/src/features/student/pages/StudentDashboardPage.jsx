@@ -10,7 +10,7 @@ import styles from './StudentDashboardPage.module.css';
  * Student Dashboard Overview Page.
  */
 export default function StudentDashboardPage() {
-  const { dashboardData, refreshDashboard } = useOutletContext();
+  const { dashboardData } = useOutletContext();
   const [data, setData] = useState(dashboardData);
   const [isLoading, setIsLoading] = useState(!dashboardData);
 
@@ -42,7 +42,7 @@ export default function StudentDashboardPage() {
     );
   }
 
-  const { course, metrics, continueLesson, lessons } = data || {};
+  const { metrics, continueLesson, lessons } = data || {};
 
   return (
     <div className={styles.page}>

@@ -362,21 +362,36 @@
 }
 
 @media (max-width: 880px) {
+  .stackContainer {
+    gap: var(--space-5);
+    padding-bottom: var(--space-4);
+  }
+
   .stackCard {
-    position: static;
+    position: sticky;
+    top: calc(72px + var(--stack-index, 0) * 12px);
     grid-template-columns: 1fr;
     padding: var(--space-5);
-    gap: var(--space-6);
+    gap: var(--space-4);
+    border-radius: 22px;
   }
 
   .collageBack {
-    display: none;
+    display: block;
+    transform: rotate(-3deg);
+    padding: var(--space-3);
   }
 
   .collageFront {
-    margin-top: 0;
-    transform: none;
+    margin-top: -8px;
+    transform: rotate(1deg);
     max-width: 100%;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .stackCard:active .collageFront,
+  .stackCard:hover .collageFront {
+    transform: rotate(0deg) translateY(-3px);
   }
 }
 
@@ -387,5 +402,20 @@
 
   .container {
     padding: 0 var(--space-4);
+  }
+
+  .stackCard {
+    top: calc(68px + var(--stack-index, 0) * 10px);
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .contentCol {
+    gap: var(--space-2);
+  }
+
+  .checklistPreview {
+    gap: 5px;
+    padding-top: var(--space-2);
   }
 }

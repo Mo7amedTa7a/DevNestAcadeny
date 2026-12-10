@@ -5,6 +5,7 @@ const cors = require('cors');
 const mongoSanitize = require('express-mongo-sanitize');
 const rateLimit = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
+const { env } = require('./config/env');
 const { corsOptions } = require('./config/cors');
 const { RATE_LIMITS } = require('./utils/constants');
 const { errorMiddleware } = require('./middlewares/error.middleware');
@@ -155,40 +156,53 @@ app.get('/api/health', (_req, res) => {
 
 // ----- Public SEO Endpoints -----
 
-// 1. robots.txt -Crawler instructions
+const getSiteUrl = () => {
+  const configured = (env.CLIENT_URL || '').split(',')[0].trim().replace(/\/+$/, '');
+  if (configured && configured.startsWith('http') && !configured.includes('localhost')) {
+    return configured;
+  }
+  return 'https://dev-nest-academy.vercel.app';
+};
+
+// 1. robots.txt - Crawler instructions
 app.get('/robots.txt', (_req, res) => {
+  const siteUrl = getSiteUrl();
   res.type('text/plain');
   res.send(`User-agent: *
 Allow: /
-Allow: /courses/
+Allow: /register
+Allow: /register/*
+Allow: /courses/*
 Disallow: /admin
 Disallow: /admin/*
+Disallow: /instructor
+Disallow: /instructor/*
 Disallow: /student
 Disallow: /student/*
-Disallow: /api/
+Disallow: /api/*
 
-Sitemap: https://devnest.academy/sitemap.xml
+Sitemap: ${siteUrl}/sitemap.xml
 `);
 });
 
-// 2. sitemap.xml -Dynamic XML sitemap
+// 2. sitemap.xml - Dynamic XML sitemap
 app.get('/sitemap.xml', async (_req, res, next) => {
   try {
     const courses = await Course.find({ isActive: true }).select('slug updatedAt').lean();
-    const siteUrl = 'https://devnest.academy';
+    const siteUrl = getSiteUrl();
 
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
 
     // Static public routes
     xml += `  <url>\n    <loc>${siteUrl}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
-    xml += `  <url>\n    <loc>${siteUrl}/register</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
-    xml += `  <url>\n    <loc>${siteUrl}/login</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.5</priority>\n  </url>\n`;
+    xml += `  <url>\n    <loc>${siteUrl}/register</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
 
-    // Dynamic course routes
+    // Dynamic course & registration routes
     courses.forEach((c) => {
       const lastMod = c.updatedAt ? new Date(c.updatedAt).toISOString() : new Date().toISOString();
-      xml += `  <url>\n    <loc>${siteUrl}/courses/${c.slug}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
+      xml += `  <url>\n    <loc>${siteUrl}/register/${c.slug}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
+      xml += `  <url>\n    <loc>${siteUrl}/courses/${c.slug}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>\n`;
     });
 
     xml += `</urlset>`;

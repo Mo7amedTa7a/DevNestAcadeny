@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Download, MessageSquare, CheckCircle2, Eye, CreditCard } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Download, MessageSquare, CheckCircle2, Eye, CreditCard, Gift, X } from 'lucide-react';
 import { Card, Badge, Button, Input, Skeleton } from '@/components/ui';
 import ApprovePaymentModal from '../components/ApprovePaymentModal';
 import ApplicantDetailsModal from '../components/ApplicantDetailsModal';
@@ -12,11 +13,15 @@ import styles from './AdminApplicantsPage.module.css';
  */
 export default function AdminApplicantsPage() {
   const { addToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [applicants, setApplicants] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 15, totalPages: 1 });
   const [statusFilter, setStatusFilter] = useState('all');
   const [paymentFilter, setPaymentFilter] = useState('all');
+  const [referralFilter, setReferralFilter] = useState(
+    () => (searchParams.get('referralCode') || 'all').trim().toUpperCase() || 'all'
+  );
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
@@ -63,6 +68,7 @@ export default function AdminApplicantsPage() {
       const res = await getApplicants({
         status: statusFilter,
         paymentStatus: paymentFilter,
+        referralCode: referralFilter,
         search,
         page: pagination.page,
         limit: pagination.limit,
@@ -74,7 +80,15 @@ export default function AdminApplicantsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [statusFilter, paymentFilter, search, pagination.page, pagination.limit, addToast]);
+  }, [statusFilter, paymentFilter, referralFilter, search, pagination.page, pagination.limit, addToast]);
+
+  const handleClearReferralFilter = () => {
+    setReferralFilter('all');
+    if (searchParams.has('referralCode')) {
+      searchParams.delete('referralCode');
+      setSearchParams(searchParams, { replace: true });
+    }
+  };
 
   useEffect(() => {
     fetchApplicantsList();
@@ -117,7 +131,12 @@ export default function AdminApplicantsPage() {
 
         <div className={styles.headerActions}>
           <a
-            href={getExportCsvUrl({ status: statusFilter, paymentStatus: paymentFilter, search })}
+            href={getExportCsvUrl({
+              status: statusFilter,
+              paymentStatus: paymentFilter,
+              referralCode: referralFilter,
+              search,
+            })}
             download
             className={styles.exportBtnLink}
           >
@@ -129,12 +148,31 @@ export default function AdminApplicantsPage() {
         </div>
       </div>
 
+      {referralFilter !== 'all' && (
+        <div className={styles.activeRefFilterBar}>
+          <span>
+            عرض المتقدمين القادمين عبر كود الدعوة:{' '}
+            <code dir="ltr" className={styles.refInlineTag}>
+              {referralFilter}
+            </code>
+          </span>
+          <button
+            type="button"
+            className={styles.clearRefFilterBtn}
+            onClick={handleClearReferralFilter}
+          >
+            <X size={13} />
+            <span>إلغاء الفلتر</span>
+          </button>
+        </div>
+      )}
+
       {/* Filter & Search Bar */}
       <Card variant="flat" padding="md" className={styles.filterCard}>
         <div className={styles.filterGrid}>
           <div className={styles.searchBox}>
             <Input
-              placeholder="ابحث بالاسم، البريد، أو رقم الهاتف..."
+              placeholder="ابحث بالاسم، البريد، الهاتف، أو كود الدعوة..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -224,6 +262,12 @@ export default function AdminApplicantsPage() {
                             </strong>
                             <span className={styles.email} dir="ltr">{a.email}</span>
                             <span className={styles.cohort}>{a.courseId?.cohortName || 'دفعة 2026'}</span>
+                            {a.referralCode && (
+                              <span className={styles.refInlineTag} dir="ltr">
+                                <Gift size={11} />
+                                <span>{a.referralCode}</span>
+                              </span>
+                            )}
                           </div>
                         </td>
 
@@ -349,6 +393,12 @@ export default function AdminApplicantsPage() {
                       <div>
                         <strong className={styles.mobileApplicantName}>{a.fullName}</strong>
                         <span className={styles.mobileCohortTag}>{a.courseId?.cohortName || 'دفعة 2026'}</span>
+                        {a.referralCode && (
+                          <span className={styles.refInlineTag} dir="ltr" style={{ marginTop: '4px' }}>
+                            <Gift size={11} />
+                            <span>{a.referralCode}</span>
+                          </span>
+                        )}
                       </div>
                       <Badge variant={isPaid ? 'success' : 'warning'} size="sm">
                         {isPaid ? 'تم الدفع' : 'غير مدفوع'}

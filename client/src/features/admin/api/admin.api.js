@@ -16,6 +16,11 @@ export const getApplicants = async (params = {}) => {
   return data.data;
 };
 
+export const getReferralAnalytics = async (params = {}) => {
+  const { data } = await api.get('/admin/referrals', { params });
+  return data.data;
+};
+
 export const updateApplicantStatus = async (id, payload) => {
   const { data } = await api.patch(`/admin/registrations/${id}/status`, payload);
   return data.data;

@@ -6,22 +6,16 @@ import {
 } from '@/components/ui';
 import {
   User,
-  Mail,
-  Phone,
-  Calendar,
   CreditCard,
   Wallet,
   CheckCircle2,
   Clock,
-  AlertCircle,
   MessageSquare,
   Copy,
   Check,
   Save,
   BookOpen,
   Target,
-  Sparkles,
-  ShieldAlert,
 } from 'lucide-react';
 import { updateApplicantStatus } from '../api/admin.api';
 import { useToast } from '@/components/ui/Toast';
@@ -388,9 +382,30 @@ export default function ApplicantDetailsModal({
                 <span className={styles.fieldValue}>
                   {applicant.referralSource === 'social_media_registration_page'
                     ? 'صفحة التسجيل المباشرة عبر السوشيال ميديا'
-                    : applicant.referralSource || 'الموقع الرسمي'}
+                    : applicant.referralSource === 'referral_code'
+                      ? 'دعوة / تسويق عبر كود إحالة'
+                      : applicant.referralSource || 'الموقع الرسمي'}
                 </span>
               </div>
+
+              {applicant.referralCode && (
+                <div className={styles.fieldRow}>
+                  <span className={styles.fieldLabel}>كود الدعوة / التسويق:</span>
+                  <span className={styles.fieldValue} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Badge variant="info" size="sm">
+                      <code dir="ltr">{applicant.referralCode}</code>
+                    </Badge>
+                    <button
+                      type="button"
+                      className={styles.copyIconBtn}
+                      onClick={() => handleCopy(applicant.referralCode, 'ref')}
+                      title="نسخ كود الدعوة"
+                    >
+                      {copiedField === 'ref' ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
+                    </button>
+                  </span>
+                </div>
+              )}
 
               {applicant.ipAddress && (
                 <div className={styles.fieldRow}>

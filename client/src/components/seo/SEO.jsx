@@ -11,19 +11,19 @@ import { Helmet } from 'react-helmet-async';
  * - Fully resolves relative image/page URLs to absolute URLs required by social scrapers (Facebook, WhatsApp, LinkedIn, X).
  */
 export default function SEO({
-  title = 'DevNest Academy -أكاديمية تعليم وتطوير الويب الحديث',
-  description = 'معسكر تدريبي مكثف لإعداد مهندسي واجهات أمامية محترفين (Front-End Developers) لسوق العمل الحقيقي مع مشاريع عملية وتوجيه أسبوعي مباشر.',
-  canonicalUrl = 'https://devnest.academy',
+  title = 'DevNest Academy - معسكرات هندسة البرمجيات والذكاء الاصطناعي',
+  description = 'معسكر تدريبي مكثف لإعداد مهندسي واجهات أمامية وبرمجيات محترفين لسوق العمل الحقيقي مع مشاريع عملية وتوجيه أسبوعي مباشر.',
+  canonicalUrl = 'https://dev-nest-academy.vercel.app/',
   ogImage = '/logo.png',
   ogType = 'website',
   noIndex = false,
-  keywords = 'DevNest Academy, معسكر برمجة, كورس فرونت إند, Front-End Bootcamp, React, JavaScript, HTML5, CSS3, Bootstrap 5, تعلم البرمجة من الصفر',
+  keywords = 'DevNest Academy, ديف نيست, معسكر برمجة, كورس فرونت إند, Front-End Bootcamp, React, JavaScript, HTML5, CSS3, تعلم البرمجة من الصفر',
   schemas = [],
 }) {
   const origin =
     typeof window !== 'undefined' && window.location.origin
       ? window.location.origin
-      : 'https://devnest.academy';
+      : 'https://dev-nest-academy.vercel.app';
 
   const resolvedUrl = canonicalUrl.startsWith('http')
     ? canonicalUrl

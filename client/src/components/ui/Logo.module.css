@@ -1,0 +1,135 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+}
+
+.icon {
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.logo--sm .icon {
+  height: 32px;
+}
+
+.logo--md .icon {
+  height: 42px;
+}
+
+.logo--lg .icon {
+  height: 54px;
+}
+
+.textGroup {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  direction: ltr;
+}
+
+.brandTitle {
+  font-family: var(--font-english);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1.1;
+}
+
+.logo--sm .brandTitle {
+  font-size: 1.05rem;
+}
+
+.logo--md .brandTitle {
+  font-size: 1.25rem;
+}
+
+.logo--lg .brandTitle {
+  font-size: 1.4rem;
+}
+
+.brandSub {
+  font-family: var(--font-english);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.logo--sm .brandSub {
+  font-size: 0.62rem;
+}
+
+.logo--md .brandSub {
+  font-size: 0.68rem;
+}
+
+.logo--lg .brandSub {
+  font-size: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .logo {
+    gap: 6px;
+  }
+
+  .logo--sm .icon {
+    height: 24px;
+  }
+
+  .logo--md .icon {
+    height: 28px;
+  }
+
+  .logo--lg .icon {
+    height: 34px;
+  }
+
+  .logo--sm .brandTitle {
+    font-size: 0.85rem;
+  }
+
+  .logo--md .brandTitle {
+    font-size: 0.95rem;
+  }
+
+  .logo--lg .brandTitle {
+    font-size: 1.08rem;
+  }
+
+  .logo--sm .brandSub,
+  .logo--md .brandSub,
+  .logo--lg .brandSub {
+    font-size: 0.52rem;
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (max-width: 390px) {
+  .logo {
+    gap: 5px;
+  }
+
+  .logo--md .icon,
+  .logo--lg .icon {
+    height: 24px;
+  }
+
+  .logo--md .brandTitle,
+  .logo--lg .brandTitle {
+    font-size: 0.86rem;
+  }
+
+  .logo--md .brandSub,
+  .logo--lg .brandSub {
+    font-size: 0.48rem;
+    letter-spacing: 0.12em;
+  }
+}
