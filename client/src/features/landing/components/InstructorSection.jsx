@@ -46,7 +46,7 @@ export default function InstructorSection() {
           {/* Concise Bio */}
           <div className={styles.bioContent}>
             <span className={styles.tagline}>الإشراف الأكاديمي</span>
-            <h2 className={styles.name}>فريق الإشراف الهندسي المباشر</h2>
+            <h2 className={styles.name}>توجيه مباشر مع مهندسين محترفين</h2>
             <p className={styles.bioText}>
               مهندسو برمجيات ممارسون في سوق العمل، يرافقونك بالتطبيق المباشر ومراجعات الكود حتى
               امتلاك عقلية المهندس المحترف.
